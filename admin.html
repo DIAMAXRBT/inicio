@@ -1,68 +1,1498 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Andy DJ | Panel Admin</title>
-    <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MitadPay Admin · Pagos, Pedidos, Catálogo y Descuentos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #090c10;
+      --panel: #10161d;
+      --panel-2: #161f29;
+      --line: #23303d;
+      --line-strong: #354759;
+      --ink: #eef3f8;
+      --muted: #8b9bb0;
+      --signal: #38e58d;
+      --signal-press: #24c673;
+      --danger: #f05252;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.45;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 12, 16, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .brand-box {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: var(--signal);
+      color: #06130c;
+      display: grid;
+      place-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .country-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--signal);
+      border: 1px solid rgba(56, 229, 141, 0.35);
+      padding: 0.12rem 0.38rem;
+      border-radius: 4px;
+    }
+    .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+
+    .btn-solid {
+      background: var(--signal);
+      color: #06130c;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-solid:hover { background: var(--signal-press); }
+    .btn-solid.full { width: 100%; }
+
+    .btn-ghost, .btn-account, .btn-flat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 0.48rem 0.82rem;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-flat { background: var(--panel-2); padding: 0.38rem 0.68rem; font-size: 0.78rem; }
+    .btn-flat.danger { color: #f8a5a5; border-color: rgba(240, 82, 82, 0.35); }
+
+    .admin-wrap { max-width: 1280px; margin: 1.5rem auto 4rem; padding: 0 1.25rem; }
+    .admin-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--signal); letter-spacing: 0.08em; }
+    .lead { color: var(--muted); }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .stat-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; }
+    .stat-card small { color: var(--muted); font-size: 0.78rem; display: block; }
+    .stat-card strong { font-size: 1.35rem; margin-top: 0.25rem; display: block; }
+
+    .toolbar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+    .filter-chip {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 0.45rem 0.9rem;
+      border-radius: 99px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+    .note-input {
+      width: 190px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 0.42rem 0.65rem;
+      font-size: 0.8rem;
+      outline: none;
+    }
+    .note-input:focus { border-color: var(--signal); }
+
+    .table-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.8rem 0.9rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .st-pendiente { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .st-pagado { background: rgba(56, 229, 141, 0.16); color: #38e58d; border: 1px solid rgba(56, 229, 141, 0.4); }
+    .st-rechazado { background: rgba(240, 82, 82, 0.16); color: #f87171; border: 1px solid rgba(240, 82, 82, 0.4); }
+    .st-verificado { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .row-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+
+    .receipt-thumb {
+      max-width: 140px;
+      max-height: 90px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      display: block;
+      margin-top: 0.35rem;
+      cursor: pointer;
+    }
+
+    .promo-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.65rem;
+      align-items: end;
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 10, 0.86);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 90;
+    }
+    .backdrop.open { display: flex; }
+    .dialog {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 1.35rem;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .dialog.wide { max-width: 620px; }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .x-btn {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+    .field { margin-bottom: 0.85rem; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.35rem; }
+    .field input, .field select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 0.62rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--signal); }
+
+    .plan-draft-row {
+      display: grid;
+      grid-template-columns: 1fr 90px 135px 115px 34px;
+      gap: 0.4rem;
+      align-items: center;
+      margin-bottom: 0.45rem;
+    }
+    @media (max-width: 640px) {
+      .plan-draft-row { grid-template-columns: 1fr 1fr; }
+    }
+
+    .snackbar {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 140;
+      background: var(--ink);
+      color: var(--bg);
+      padding: 0.62rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: transform 0.28s var(--ease-out), opacity 0.28s var(--ease-out);
+    }
+    .snackbar.show { transform: translateY(0); opacity: 1; }
+  </style>
 </head>
 <body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-box">MP</span>
+        <span class="brand-text">MitadPay Admin</span>
+        <span class="country-tag">EC</span>
+      </a>
+      <div class="topbar-right">
+        <a href="index.html" class="btn-ghost">Tienda</a>
+        <button class="btn-account" id="adminAuthBtn" type="button">Acceder</button>
+      </div>
+    </div>
+  </header>
 
-    <header>
-        <div class="logo">ANDY <span>DJ [ADMIN]</span></div>
-        <nav class="nav-links">
-            <a href="index.html">Ver Web</a>
-            <a href="packgratis.html">Pack Gratis</a>
-            <a href="packpro.html">Pack Pro</a>
-            <a href="admin.html" class="active">Admin</a>
-        </nav>
-        <div class="menu-toggle" id="mobile-menu">
-            <i class="fas fa-bars"></i>
+  <main class="admin-wrap">
+    <div class="admin-head">
+      <div>
+        <p class="eyebrow">PANEL DE CONTROL</p>
+        <h1 style="font-size:1.65rem;">Gestión de pagos, pedidos, catálogo y descuentos</h1>
+        <p class="lead" id="adminSessionInfo" style="margin-top:0.2rem;font-size:0.88rem;">Acceso bloqueado. Inicia con USUARIO: ADMIN y CONTRASEÑA: ADMIN.</p>
+      </div>
+      <button class="btn-solid" id="refreshBtn" type="button">Actualizar</button>
+    </div>
+
+    <div id="adminTabsBar" style="display:none;gap:0.5rem;margin-bottom:1.1rem;flex-wrap:wrap;">
+      <button class="filter-chip active" id="tabOrdersBtn" type="button">Pedidos y pagos</button>
+      <button class="filter-chip" id="tabCatalogBtn" type="button">Catálogo (Crear, editar y secciones)</button>
+      <button class="filter-chip" id="tabPromosBtn" type="button">Descuentos (promo_codes)</button>
+    </div>
+
+    <div id="lockedBanner" class="stat-card" style="text-align:center;padding:2.2rem;color:var(--muted);">
+      Acceso bloqueado. Inicia sesión con <strong class="mono" style="color:var(--ink);">ADMIN</strong> / <strong class="mono" style="color:var(--ink);">ADMIN</strong> para ver los pedidos, el catálogo y los descuentos.
+    </div>
+
+    <div id="ordersSection" style="display:none;">
+      <section class="stats-grid">
+        <div class="stat-card"><small>Pendientes / En verificación</small><strong class="mono" id="cntPendiente">0</strong></div>
+        <div class="stat-card"><small>Pagados / Aceptados</small><strong class="mono" id="cntPagado" style="color:var(--signal);">0</strong></div>
+        <div class="stat-card"><small>Rechazados</small><strong class="mono" id="cntRechazado" style="color:var(--danger);">0</strong></div>
+        <div class="stat-card"><small>Total pagado USD</small><strong class="mono" id="sumPagado">$0.00</strong></div>
+      </section>
+
+      <div class="toolbar">
+        <button class="filter-chip active" data-status="all" type="button">Todos</button>
+        <button class="filter-chip" data-status="pendiente" type="button">Pendiente</button>
+        <button class="filter-chip" data-status="pagado" type="button">Pagado</button>
+        <button class="filter-chip" data-status="rechazado" type="button">Rechazado</button>
+        <input type="search" id="adminSearch" class="note-input" style="width:240px;" placeholder="Buscar código, cédula, cupón o banco..." />
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Detalle / Transferencia</th>
+              <th>Pago</th>
+              <th>Total</th>
+              <th>Estado</th>
+              <th>Nota / Acción</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="catalogSection" style="display:none;">
+      <div class="toolbar">
+        <button class="filter-chip active" data-cat="all" type="button">Todas las secciones</button>
+        <button class="filter-chip" data-cat="videojuegos" type="button">Videojuegos</button>
+        <button class="filter-chip" data-cat="streaming" type="button">Streaming</button>
+        <button class="filter-chip" data-cat="recargas" type="button">Recargas</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="catalogSearch" class="note-input" style="width:260px;" placeholder="Buscar producto o plan..." />
+        <button class="btn-flat" id="reloadCatalogBtn" type="button">Recargar catálogo</button>
+      </div>
+
+      <div id="catalogEditorList" style="display:flex;flex-direction:column;gap:0.9rem;"></div>
+    </div>
+
+    <div id="promosSection" style="display:none;">
+      <section class="stat-card" style="margin-bottom:1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+          <div>
+            <strong style="font-size:1rem;" id="promoFormTitle">Crear código de descuento por sección</strong>
+            <small style="color:var(--muted);">Se sincroniza en tiempo real con la tienda (Supabase: <code>promo_codes</code>).</small>
+          </div>
+          <button type="button" class="btn-flat" id="resetPromoFormBtn" style="display:none;">Cancelar edición</button>
         </div>
-    </header>
 
-    <section class="admin-section">
-        <div class="container">
-            <h2>Panel de <span>Control</span></h2>
-            <p class="subtitle">Sube o gestiona nuevos packs para la web.</p>
+        <form id="promoForm" class="promo-form-grid">
+          <input type="hidden" id="promoEditId" />
+          <div class="field" style="margin-bottom:0;">
+            <label for="promoCodeField">Código</label>
+            <input type="text" id="promoCodeField" required placeholder="Ej. FF10" style="text-transform:uppercase;" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="promoSectionField">Sección</label>
+            <select id="promoSectionField">
+              <option value="GLOBAL">GLOBAL (Todo)</option>
+              <option value="ff">Free Fire (ff)</option>
+              <option value="ml">Mobile Legends (ml)</option>
+              <option value="roblox">Roblox (roblox)</option>
+              <option value="bloodstrike">Blood Strike (bloodstrike)</option>
+              <option value="pubg">PUBG Mobile (pubg)</option>
+              <option value="netflix">Netflix (netflix)</option>
+              <option value="crunchyroll">Crunchyroll (crunchyroll)</option>
+              <option value="disney">Disney+ (disney)</option>
+              <option value="prime">Prime Video (prime)</option>
+              <option value="claro">Claro (claro)</option>
+              <option value="tigo">Tigo (tigo)</option>
+              <option value="cnt">CNT (cnt)</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="promoTypeField">Tipo</label>
+            <select id="promoTypeField">
+              <option value="percent">Porcentaje (%)</option>
+              <option value="fixed">Monto fijo (USD)</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="promoValueField">Valor</label>
+            <input type="number" step="0.01" min="0.01" id="promoValueField" required placeholder="10" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="promoMaxUsesField">Límite usos (opcional)</label>
+            <input type="number" min="1" id="promoMaxUsesField" placeholder="Ilimitado" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="promoActiveField">Estado</label>
+            <select id="promoActiveField">
+              <option value="true">Activo</option>
+              <option value="false">Inactivo</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-solid" id="promoSubmitBtn">Guardar código</button>
+        </form>
+      </section>
 
-            <div class="admin-form-box">
-                <form id="uploadForm" onsubmit="handleUpload(event)">
-                    <div class="form-group">
-                        <label><i class="fas fa-tag"></i> Título del Pack:</label>
-                        <input type="text" id="packTitle" placeholder="Ej. Reggaetón Perreo Vol. 2" required>
-                    </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Sección</th>
+              <th>Descuento</th>
+              <th>Usos</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="promosTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
 
-                    <div class="form-group">
-                        <label><i class="fas fa-align-left"></i> Descripción:</label>
-                        <textarea id="packDesc" rows="3" placeholder="Breve detalle de lo que incluye el pack..." required></textarea>
-                    </div>
+  <!-- Modal Acceso Admin -->
+  <div class="backdrop open" id="adminAuthModal" role="dialog" aria-modal="true">
+    <div class="dialog">
+      <div class="dialog-head">
+        <h2>Acceso Admin</h2>
+        <button class="x-btn" id="closeAdminAuth" type="button">×</button>
+      </div>
+      <form id="adminLoginForm">
+        <div class="field">
+          <label for="adminUser">Usuario</label>
+          <input type="text" id="adminUser" required autocomplete="username" placeholder="ADMIN" />
+        </div>
+        <div class="field">
+          <label for="adminPassword">Contraseña</label>
+          <input type="password" id="adminPassword" required autocomplete="current-password" placeholder="ADMIN" />
+        </div>
+        <button class="btn-solid full" type="submit">Entrar</button>
+      </form>
+    </div>
+  </div>
 
-                    <div class="form-group">
-                        <label><i class="fas fa-layer-group"></i> Categoría:</label>
-                        <select id="packCategory" required>
-                            <option value="free">Pack Gratis (Free)</option>
-                            <option value="pro">Pack Pro (Pro)</option>
-                        </select>
-                    </div>
+  <!-- Modal Ver Comprobante -->
+  <div class="backdrop" id="receiptModal" role="dialog" aria-modal="true">
+    <div class="dialog wide">
+      <div class="dialog-head">
+        <h2>Comprobante de transferencia (Cloudinary)</h2>
+        <button class="x-btn" id="closeReceiptModal" type="button">×</button>
+      </div>
+      <img id="receiptModalImg" src="" alt="Comprobante" style="width:100%;max-height:70vh;object-fit:contain;border-radius:10px;border:1px solid var(--line);" />
+      <div style="margin-top:0.75rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+        <a id="receiptExternalLink" href="#" target="_blank" rel="noopener" style="color:var(--signal);font-size:0.84rem;">Abrir en pestaña nueva ↗</a>
+        <button type="button" class="btn-flat" id="closeReceiptModalBtn">Cerrar</button>
+      </div>
+    </div>
+  </div>
 
-                    <div class="form-group">
-                        <label><i class="fas fa-link"></i> Enlace de Descarga:</label>
-                        <input type="url" id="packLink" placeholder="https://mega.nz/... o Google Drive" required>
-                    </div>
+  <!-- Modal Agregar Items / Editar Producto -->
+  <div class="backdrop" id="productModal" role="dialog" aria-modal="true">
+    <div class="dialog wide">
+      <div class="dialog-head">
+        <h2 id="productModalTitle">Agregar items al producto</h2>
+        <button class="x-btn" id="closeProductModal" type="button">×</button>
+      </div>
+      <form id="productForm">
+        <input type="hidden" id="pmId" />
+        <input type="hidden" id="pmMode" value="add" />
 
-                    <button type="submit" class="btn-neon full-width">Publicar Pack</button>
-                </form>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div class="field">
+            <label for="pmCategory">Sección</label>
+            <select id="pmCategory" required>
+              <option value="videojuegos">Videojuegos</option>
+              <option value="streaming">Streaming</option>
+              <option value="recargas">Recargas</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pmName">Nombre del producto</label>
+            <input type="text" id="pmName" required placeholder="Ej. Free Fire" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pmAvailable">Estado del producto</label>
+          <select id="pmAvailable">
+            <option value="true">Disponible</option>
+            <option value="false">No disponible</option>
+          </select>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:0.8rem 0 0.5rem;">
+          <label id="pmPlansLabel" style="font-size:0.82rem;color:var(--muted);font-weight:600;">Items / Planes a agregar</label>
+          <button type="button" class="btn-flat" id="addPlanRowBtn">+ Agregar item</button>
+        </div>
+        <div id="pmPlansContainer"></div>
+
+        <div style="display:flex;gap:0.5rem;margin-top:1rem;">
+          <button class="btn-solid full" type="submit">Guardar en el producto</button>
+          <button class="btn-flat" type="button" id="cancelProductModalBtn">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="snackbar" id="toast">Listo</div>
+
+  <script>
+    const SUPABASE_URL = 'https://knirmqyfcvobehjaoqjd.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_J8O2Be_Tvcj91QeAObeIHw_ksgCtTQs';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const ADMIN_USER = 'ADMIN';
+    const ADMIN_PASS = 'ADMIN';
+    const AUTH_STORAGE_KEY = 'mitadpay_admin_unlocked_v1';
+    const RECEIPTS_LOCAL_KEY = 'mitadpay_transfer_receipts_v1';
+
+    const DEFAULT_CATALOG = [
+      { id: 'ff', category: 'videojuegos', name: 'Free Fire', defaultGroup: 'Diamantes', available: true, plans: [
+        { name: '100 + 10 diamantes', price: 1.00, group: 'Diamantes', available: true },
+        { name: '310 + 31 diamantes', price: 3.00, group: 'Diamantes', available: true },
+        { name: '520 + 52 diamantes', price: 5.00, group: 'Diamantes', available: true },
+        { name: '1060 + 106 diamantes', price: 10.00, group: 'Diamantes', available: true }
+      ]},
+      { id: 'ml', category: 'videojuegos', name: 'Mobile Legends', defaultGroup: 'Diamantes', available: true, plans: [
+        { name: '86 diamantes', price: 1.50, group: 'Diamantes', available: true },
+        { name: '172 diamantes', price: 3.00, group: 'Diamantes', available: true },
+        { name: '257 diamantes', price: 4.50, group: 'Diamantes', available: true },
+        { name: '514 diamantes', price: 8.50, group: 'Diamantes', available: true }
+      ]},
+      { id: 'roblox', category: 'videojuegos', name: 'Roblox', defaultGroup: 'Robux', available: true, plans: [
+        { name: '400 Robux', price: 5.00, group: 'Robux', available: true },
+        { name: '800 Robux', price: 10.00, group: 'Robux', available: true },
+        { name: '1700 Robux', price: 20.00, group: 'Robux', available: true },
+        { name: '4500 Robux', price: 50.00, group: 'Robux', available: true }
+      ]},
+      { id: 'bloodstrike', category: 'videojuegos', name: 'Blood Strike', defaultGroup: 'Gold', available: true, plans: [
+        { name: '100 + 5 Gold', price: 1.00, group: 'Gold', available: true },
+        { name: '300 + 20 Gold', price: 3.00, group: 'Gold', available: true },
+        { name: '500 + 40 Gold', price: 5.00, group: 'Gold', available: true },
+        { name: '1000 + 100 Gold', price: 10.00, group: 'Gold', available: true }
+      ]},
+      { id: 'pubg', category: 'videojuegos', name: 'PUBG Mobile', defaultGroup: 'UC', available: true, plans: [
+        { name: '60 UC', price: 1.00, group: 'UC', available: true },
+        { name: '325 UC', price: 5.00, group: 'UC', available: true },
+        { name: '660 UC', price: 10.00, group: 'UC', available: true },
+        { name: '1800 UC', price: 25.00, group: 'UC', available: true }
+      ]},
+      { id: 'netflix', category: 'streaming', name: 'Netflix', defaultGroup: 'Pantalla', available: true, plans: [
+        { name: '1 pantalla · 30 días', price: 5.00, group: 'Pantalla', available: true },
+        { name: '2 pantallas · 30 días', price: 8.00, group: 'Pantalla', available: true },
+        { name: '3 pantallas · 30 días', price: 12.00, group: 'Pantalla', available: true },
+        { name: 'Cuenta completa', price: 14.00, group: 'Cuenta', available: false }
+      ]},
+      { id: 'crunchyroll', category: 'streaming', name: 'Crunchyroll', defaultGroup: 'Pantalla', available: true, plans: [
+        { name: 'Perfil · 30 días', price: 2.50, group: 'Pantalla', available: true },
+        { name: 'Completa · 30 días', price: 5.50, group: 'Cuenta', available: true }
+      ]},
+      { id: 'disney', category: 'streaming', name: 'Disney+', defaultGroup: 'Pantalla', available: true, plans: [
+        { name: '1 pantalla · 30 días', price: 3.50, group: 'Pantalla', available: true },
+        { name: 'Cuenta completa', price: 9.50, group: 'Cuenta', available: true }
+      ]},
+      { id: 'prime', category: 'streaming', name: 'Prime Video', defaultGroup: 'Pantalla', available: true, plans: [
+        { name: '1 pantalla · 30 días', price: 3.00, group: 'Pantalla', available: true },
+        { name: 'Cuenta completa', price: 6.50, group: 'Cuenta', available: true }
+      ]},
+      { id: 'claro', category: 'recargas', name: 'Claro', defaultGroup: 'Saldo', available: true, saldoPlans: [
+        { name: 'Saldo $1', price: 1.10, group: 'Saldo', available: true },
+        { name: 'Saldo $3', price: 3.10, group: 'Saldo', available: true },
+        { name: 'Saldo $5', price: 5.10, group: 'Saldo', available: true },
+        { name: 'Saldo $10', price: 10.15, group: 'Saldo', available: true }
+      ], paquetePlans: [
+        { name: 'Paquete 1 Gigas (1d)', price: 1.15, group: 'Paquete', available: true },
+        { name: 'Paquete 5 Gigas (3d)', price: 2.60, group: 'Paquete', available: true },
+        { name: 'Paquete 16 Gigas (30d)', price: 10.65, group: 'Paquete', available: true }
+      ]},
+      { id: 'tigo', category: 'recargas', name: 'Tigo', defaultGroup: 'Saldo', available: true, saldoPlans: [
+        { name: 'Saldo $1', price: 1.10, group: 'Saldo', available: true },
+        { name: 'Saldo $5', price: 5.10, group: 'Saldo', available: true }
+      ], paquetePlans: [
+        { name: 'Paquete $1 (3d)', price: 1.10, group: 'Paquete', available: true },
+        { name: 'Paquete $5 (15d)', price: 5.10, group: 'Paquete', available: true }
+      ]},
+      { id: 'cnt', category: 'recargas', name: 'CNT', defaultGroup: 'Saldo', available: true, saldoPlans: [
+        { name: 'Saldo $1', price: 1.10, group: 'Saldo', available: true },
+        { name: 'Saldo $5', price: 5.10, group: 'Saldo', available: true }
+      ], paquetePlans: [
+        { name: 'Paquete 1 GB (1d)', price: 1.10, group: 'Paquete', available: true },
+        { name: 'Paquete 5 GB (30d)', price: 5.10, group: 'Paquete', available: true }
+      ]}
+    ];
+
+    const PRODUCT_GROUPS = {
+      ff: ['Diamantes', 'Token Evolutivo', 'Caja EVO', 'Pase Booyah'],
+      ml: ['Diamantes', 'Pase Semanal', 'Plan'],
+      roblox: ['Robux', 'Tarjeta', 'Plan'],
+      bloodstrike: ['Gold', 'Pase', 'Plan'],
+      pubg: ['UC', 'Pase Royale', 'Plan'],
+      netflix: ['Pantalla', 'Cuenta', 'Plan'],
+      crunchyroll: ['Pantalla', 'Cuenta', 'Plan'],
+      disney: ['Pantalla', 'Cuenta', 'Plan'],
+      prime: ['Pantalla', 'Cuenta', 'Plan'],
+      claro: ['Saldo', 'Paquete', 'Plan'],
+      tigo: ['Saldo', 'Paquete', 'Plan'],
+      cnt: ['Saldo', 'Paquete', 'Plan']
+    };
+
+    const SECTION_GROUPS = {
+      videojuegos: ['Diamantes', 'Token Evolutivo', 'Caja EVO', 'UC', 'Gold', 'Robux', 'Plan'],
+      streaming: ['Pantalla', 'Cuenta', 'Plan'],
+      recargas: ['Saldo', 'Paquete', 'Plan']
+    };
+
+    let orders = [];
+    let promoCodes = [];
+    let statusFilter = 'all';
+    let searchText = '';
+    let isUnlocked = sessionStorage.getItem(AUTH_STORAGE_KEY) === '1';
+    let catalogOverrides = {};
+    let catalogSearch = '';
+    let catalogCategoryFilter = 'all';
+    let activeTab = 'orders';
+
+    const tbody = document.getElementById('ordersTbody');
+    const promosTbody = document.getElementById('promosTbody');
+    const adminAuthBtn = document.getElementById('adminAuthBtn');
+    const adminSessionInfo = document.getElementById('adminSessionInfo');
+    const adminAuthModal = document.getElementById('adminAuthModal');
+    const receiptModal = document.getElementById('receiptModal');
+    const receiptModalImg = document.getElementById('receiptModalImg');
+    const receiptExternalLink = document.getElementById('receiptExternalLink');
+    const toastEl = document.getElementById('toast');
+    const adminTabsBar = document.getElementById('adminTabsBar');
+    const lockedBanner = document.getElementById('lockedBanner');
+    const ordersSection = document.getElementById('ordersSection');
+    const catalogSection = document.getElementById('catalogSection');
+    const promosSection = document.getElementById('promosSection');
+    const tabOrdersBtn = document.getElementById('tabOrdersBtn');
+    const tabCatalogBtn = document.getElementById('tabCatalogBtn');
+    const tabPromosBtn = document.getElementById('tabPromosBtn');
+    const catalogEditorList = document.getElementById('catalogEditorList');
+
+    const promoForm = document.getElementById('promoForm');
+    const promoEditId = document.getElementById('promoEditId');
+    const promoFormTitle = document.getElementById('promoFormTitle');
+    const resetPromoFormBtn = document.getElementById('resetPromoFormBtn');
+    const promoCodeField = document.getElementById('promoCodeField');
+    const promoSectionField = document.getElementById('promoSectionField');
+    const promoTypeField = document.getElementById('promoTypeField');
+    const promoValueField = document.getElementById('promoValueField');
+    const promoMaxUsesField = document.getElementById('promoMaxUsesField');
+    const promoActiveField = document.getElementById('promoActiveField');
+
+    const productModal = document.getElementById('productModal');
+    const productModalTitle = document.getElementById('productModalTitle');
+    const pmId = document.getElementById('pmId');
+    const pmMode = document.getElementById('pmMode');
+    const pmCategory = document.getElementById('pmCategory');
+    const pmName = document.getElementById('pmName');
+    const pmAvailable = document.getElementById('pmAvailable');
+    const pmPlansLabel = document.getElementById('pmPlansLabel');
+    const pmPlansContainer = document.getElementById('pmPlansContainer');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function normalizeStatus(st) {
+      const s = (st || 'pendiente').toLowerCase();
+      if (s === 'pagado' || s === 'aprobado' || s === 'aceptado') return 'pagado';
+      if (s === 'rechazado') return 'rechazado';
+      return 'pendiente';
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normalizeUrl(raw) {
+      const val = String(raw || '').trim();
+      if (!val) return '';
+      try {
+        const u = new URL(val);
+        return (u.protocol === 'https:' || u.protocol === 'http:') ? u.toString() : '';
+      } catch {
+        return '';
+      }
+    }
+
+    function getLocalReceiptsMap() {
+      try { return JSON.parse(localStorage.getItem(RECEIPTS_LOCAL_KEY) || '{}'); } catch { return {}; }
+    }
+
+    function extractReceiptUrlFromOrder(order) {
+      if (order?.receipt_url) return String(order.receipt_url).trim();
+      const note = String(order?.admin_note || '');
+      const m = note.match(/https?:\/\/res\.cloudinary\.com\/\S+/i);
+      if (m) return m[0];
+      const localMap = getLocalReceiptsMap();
+      return localMap[order?.order_code] || '';
+    }
+
+    function clearSensitiveData() {
+      orders = [];
+      promoCodes = [];
+      catalogOverrides = {};
+      tbody.innerHTML = '';
+      promosTbody.innerHTML = '';
+      catalogEditorList.innerHTML = '';
+      document.getElementById('cntPendiente').textContent = '0';
+      document.getElementById('cntPagado').textContent = '0';
+      document.getElementById('cntRechazado').textContent = '0';
+      document.getElementById('sumPagado').textContent = '$0.00';
+    }
+
+    function syncAuthUI() {
+      if (isUnlocked) {
+        adminAuthBtn.textContent = 'Salir';
+        adminSessionInfo.textContent = 'Sesión activa: ADMIN';
+        adminAuthModal.classList.remove('open');
+        lockedBanner.style.display = 'none';
+        adminTabsBar.style.display = 'flex';
+        setAdminTab(activeTab);
+      } else {
+        clearSensitiveData();
+        productModal.classList.remove('open');
+        receiptModal.classList.remove('open');
+        adminAuthBtn.textContent = 'Acceder';
+        adminSessionInfo.textContent = 'Acceso bloqueado. Inicia con USUARIO: ADMIN y CONTRASEÑA: ADMIN.';
+        adminTabsBar.style.display = 'none';
+        ordersSection.style.display = 'none';
+        catalogSection.style.display = 'none';
+        promosSection.style.display = 'none';
+        lockedBanner.style.display = 'block';
+        adminAuthModal.classList.add('open');
+      }
+    }
+
+    function setAdminTab(tab) {
+      if (!isUnlocked) return;
+      activeTab = tab;
+      ordersSection.style.display = tab === 'orders' ? '' : 'none';
+      catalogSection.style.display = tab === 'catalog' ? '' : 'none';
+      promosSection.style.display = tab === 'promos' ? '' : 'none';
+      tabOrdersBtn.classList.toggle('active', tab === 'orders');
+      tabCatalogBtn.classList.toggle('active', tab === 'catalog');
+      tabPromosBtn.classList.toggle('active', tab === 'promos');
+
+      if (tab === 'catalog') loadCatalogOverrides();
+      else if (tab === 'promos') loadPromoCodes();
+      else loadOrders();
+    }
+
+    function renderStats() {
+      const pend = orders.filter((o) => normalizeStatus(o.status) === 'pendiente');
+      const paid = orders.filter((o) => normalizeStatus(o.status) === 'pagado');
+      const rej = orders.filter((o) => normalizeStatus(o.status) === 'rechazado');
+      const sumPaid = paid.reduce((acc, o) => acc + Number(o.total_usd || 0), 0);
+
+      document.getElementById('cntPendiente').textContent = pend.length;
+      document.getElementById('cntPagado').textContent = paid.length;
+      document.getElementById('cntRechazado').textContent = rej.length;
+      document.getElementById('sumPagado').textContent = `$${sumPaid.toFixed(2)}`;
+    }
+
+    function renderTable() {
+      if (!isUnlocked) return;
+      const q = searchText.trim().toLowerCase();
+
+      const list = orders.filter((o) => {
+        const st = normalizeStatus(o.status);
+        if (statusFilter !== 'all' && st !== statusFilter) return false;
+        if (!q) return true;
+        const blob = `${o.order_code || ''} ${o.promo_code || ''} ${o.payment_method || ''} ${o.bank_name || ''} ${o.customer_name || ''} ${o.customer_cedula || ''} ${JSON.stringify(o.items || [])}`.toLowerCase();
+        return blob.includes(q);
+      });
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:2rem;">No hay pedidos que coincidan.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map((o) => {
+        const st = normalizeStatus(o.status);
+        const statusLabel = st === 'pagado' ? 'PAGADO / ACEPTADO' : st.toUpperCase();
+        const isBank = String(o.payment_method || '').toLowerCase().includes('transferencia');
+        const items = Array.isArray(o.items) ? o.items : [];
+        const itemsHtml = items.map((it) => `<div><strong>${escapeHtml(it.productName || 'Item')}</strong> · ${escapeHtml(it.planName || '')} <span class="mono">(${escapeHtml(it.account || '-')})</span></div>`).join('');
+        const promoHtml = o.promo_code
+          ? `<div style="margin-top:0.25rem;font-size:0.76rem;color:var(--signal);">Cupón: <span class="mono">${escapeHtml(o.promo_code)}</span> (-$${Number(o.discount_usd || 0).toFixed(2)})</div>`
+          : '';
+        const bankInfoHtml = (o.bank_name || o.customer_name || o.customer_cedula)
+          ? `<div style="margin-top:0.35rem;font-size:0.78rem;color:var(--muted);">Banco: <strong style="color:var(--ink);">${escapeHtml(o.bank_name || '-')}</strong> · ${escapeHtml(o.customer_name || '-')} · CI <span class="mono">${escapeHtml(o.customer_cedula || '-')}</span></div>`
+          : '';
+        const receiptSrc = extractReceiptUrlFromOrder(o);
+        const receiptHtml = receiptSrc
+          ? `<img src="${escapeHtml(receiptSrc)}" alt="Comprobante" class="receipt-thumb" data-receipt-src="${escapeHtml(receiptSrc)}" title="Clic para ampliar" />`
+          : '';
+
+        return `
+          <tr data-id="${escapeHtml(o.id)}">
+            <td class="mono"><strong>${escapeHtml(o.order_code || o.id)}</strong></td>
+            <td>${itemsHtml || '-'}${promoHtml}${bankInfoHtml}${receiptHtml}</td>
+            <td>${escapeHtml(o.payment_method || '-')}</td>
+            <td class="mono"><strong>$${Number(o.total_usd || 0).toFixed(2)}</strong></td>
+            <td>
+              <span class="badge st-${st}">${statusLabel}</span>
+              ${isBank && st === 'pendiente' ? `<div style="margin-top:0.3rem;"><span class="badge st-verificado">EN VERIFICACIÓN</span></div>` : ''}
+            </td>
+            <td>
+              <div class="row-actions" style="margin-bottom:0.4rem;">
+                <button type="button" class="btn-flat" data-act="pagado" data-id="${escapeHtml(o.id)}">Aceptar / Pagado</button>
+                <button type="button" class="btn-flat danger" data-act="rechazado" data-id="${escapeHtml(o.id)}">Rechazar</button>
+                <button type="button" class="btn-flat" data-act="pendiente" data-id="${escapeHtml(o.id)}">Pendiente</button>
+              </div>
+              <input type="text" class="note-input" data-note-id="${escapeHtml(o.id)}" value="${escapeHtml(o.admin_note || '')}" placeholder="Nota o motivo..." />
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('button[data-act]').forEach((btn) => {
+        btn.addEventListener('click', () => updateOrderStatus(btn.dataset.id, btn.dataset.act));
+      });
+
+      tbody.querySelectorAll('img[data-receipt-src]').forEach((img) => {
+        img.addEventListener('click', () => {
+          const src = img.dataset.receiptSrc;
+          receiptModalImg.src = src;
+          receiptExternalLink.href = src.startsWith('http') ? src : '#';
+          receiptExternalLink.style.display = src.startsWith('http') ? '' : 'none';
+          receiptModal.classList.add('open');
+        });
+      });
+    }
+
+    async function updateOrderStatus(id, status) {
+      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      const noteInput = tbody.querySelector(`input[data-note-id="${CSS.escape(id)}"]`);
+      const admin_note = noteInput ? noteInput.value.trim() : '';
+
+      const { error } = await supabaseClient
+        .from('orders')
+        .update({ status, admin_note, updated_at: new Date().toISOString() })
+        .eq('id', id);
+
+      if (error) return alert('Error al actualizar pedido: ' + error.message);
+
+      const label = status === 'pagado' ? 'ACEPTADO / PAGADO' : status.toUpperCase();
+      showToast(`Pedido ${label}`);
+      await loadOrders();
+    }
+
+    async function loadOrders() {
+      if (!isUnlocked) {
+        clearSensitiveData();
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--danger);text-align:center;padding:2rem;">Error Supabase: ${escapeHtml(error.message)}</td></tr>`;
+        return;
+      }
+
+      orders = data || [];
+      renderStats();
+      renderTable();
+    }
+
+    // ── DESCUENTOS (promo_codes) ─────────────────────────────────────────────
+    async function loadPromoCodes() {
+      if (!isUnlocked) return;
+      const { data, error } = await supabaseClient
+        .from('promo_codes')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        promosTbody.innerHTML = `<tr><td colspan="6" style="color:var(--danger);text-align:center;padding:1.5rem;">Error Supabase: ${escapeHtml(error.message)}</td></tr>`;
+        return;
+      }
+      promoCodes = data || [];
+      renderPromosTable();
+    }
+
+    function resetPromoForm() {
+      promoEditId.value = '';
+      promoFormTitle.textContent = 'Crear código de descuento por sección';
+      resetPromoFormBtn.style.display = 'none';
+      promoForm.reset();
+      promoSectionField.value = 'GLOBAL';
+      promoTypeField.value = 'percent';
+      promoActiveField.value = 'true';
+    }
+
+    resetPromoFormBtn.addEventListener('click', resetPromoForm);
+
+    function renderPromosTable() {
+      if (!promoCodes.length) {
+        promosTbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:1.5rem;">No hay códigos creados todavía.</td></tr>';
+        return;
+      }
+
+      promosTbody.innerHTML = promoCodes.map((p) => {
+        const discText = p.discount_type === 'percent'
+          ? `${Number(p.discount_value)}%`
+          : `$${Number(p.discount_value).toFixed(2)}`;
+        const usesText = p.max_uses
+          ? `${Number(p.uses_count || 0)} / ${Number(p.max_uses)}`
+          : `${Number(p.uses_count || 0)} / ∞`;
+
+        return `
+          <tr>
+            <td class="mono"><strong>${escapeHtml(p.code)}</strong></td>
+            <td class="mono">${escapeHtml(String(p.section_id || 'GLOBAL').toUpperCase())}</td>
+            <td class="mono" style="color:var(--signal);">-${escapeHtml(discText)}</td>
+            <td class="mono">${escapeHtml(usesText)}</td>
+            <td><span class="badge ${p.active ? 'st-pagado' : 'st-rechazado'}">${p.active ? 'ACTIVO' : 'INACTIVO'}</span></td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn-flat" data-promo-toggle="${escapeHtml(p.id)}" data-promo-active="${p.active ? 'false' : 'true'}">${p.active ? 'Desactivar' : 'Activar'}</button>
+                <button type="button" class="btn-flat" data-promo-edit="${escapeHtml(p.id)}">Editar</button>
+                <button type="button" class="btn-flat danger" data-promo-del="${escapeHtml(p.id)}">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      promosTbody.querySelectorAll('[data-promo-toggle]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.promoToggle;
+          const nextActive = btn.dataset.promoActive === 'true';
+          const { error } = await supabaseClient
+            .from('promo_codes')
+            .update({ active: nextActive, updated_at: new Date().toISOString() })
+            .eq('id', id);
+          if (error) return alert('Error: ' + error.message);
+          showToast(nextActive ? 'Código activado' : 'Código desactivado');
+          await loadPromoCodes();
+        });
+      });
+
+      promosTbody.querySelectorAll('[data-promo-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const row = promoCodes.find((x) => String(x.id) === String(btn.dataset.promoEdit));
+          if (!row) return;
+          promoEditId.value = row.id;
+          promoFormTitle.textContent = `Editando código: ${row.code}`;
+          resetPromoFormBtn.style.display = '';
+          promoCodeField.value = row.code || '';
+          promoSectionField.value = row.section_id || 'GLOBAL';
+          promoTypeField.value = row.discount_type || 'percent';
+          promoValueField.value = row.discount_value ?? '';
+          promoMaxUsesField.value = row.max_uses ?? '';
+          promoActiveField.value = row.active ? 'true' : 'false';
+        });
+      });
+
+      promosTbody.querySelectorAll('[data-promo-del]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('¿Eliminar este código de descuento?')) return;
+          const { error } = await supabaseClient.from('promo_codes').delete().eq('id', btn.dataset.promoDel);
+          if (error) return alert('Error: ' + error.message);
+          showToast('Código eliminado');
+          await loadPromoCodes();
+        });
+      });
+    }
+
+    promoForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isUnlocked) return adminAuthModal.classList.add('open');
+
+      const code = promoCodeField.value.trim().toUpperCase();
+      const section_id = promoSectionField.value || 'GLOBAL';
+      const discount_type = promoTypeField.value;
+      const discount_value = Number(promoValueField.value);
+      const max_uses = promoMaxUsesField.value ? Number(promoMaxUsesField.value) : null;
+      const active = promoActiveField.value === 'true';
+
+      if (!code || !Number.isFinite(discount_value) || discount_value <= 0) {
+        return alert('Completa un código y un valor mayor a 0.');
+      }
+
+      const payload = {
+        code,
+        section_id,
+        discount_type,
+        discount_value,
+        max_uses,
+        active,
+        updated_at: new Date().toISOString()
+      };
+
+      let error = null;
+      if (promoEditId.value) {
+        const res = await supabaseClient.from('promo_codes').update(payload).eq('id', promoEditId.value);
+        error = res.error;
+      } else {
+        const res = await supabaseClient.from('promo_codes').insert({ ...payload, uses_count: 0 });
+        error = res.error;
+      }
+
+      if (error) return alert('Error al guardar código: ' + error.message);
+      showToast(promoEditId.value ? 'Código actualizado' : 'Código creado');
+      resetPromoForm();
+      await loadPromoCodes();
+    });
+
+    // ── CATÁLOGO ─────────────────────────────────────────────────────────────
+    function getGroupsForProduct(prodId, category) {
+      return PRODUCT_GROUPS[prodId] || SECTION_GROUPS[category] || ['Plan'];
+    }
+
+    function getMergedCatalog() {
+      return DEFAULT_CATALOG.map((base) => {
+        const ov = catalogOverrides[base.id] || {};
+        const po = ov.plan_overrides || {};
+        const meta = po.__meta || {};
+        return {
+          ...base,
+          originalName: base.name,
+          name: meta.name || base.name,
+          category: meta.category || base.category,
+          available: ov.available !== undefined ? ov.available : (base.available !== false),
+          customPlans: Array.isArray(po.__custom_plans) ? po.__custom_plans : []
+        };
+      });
+    }
+
+    function getProductAllPlans(prod) {
+      const list = [];
+      if (Array.isArray(prod.plans)) {
+        prod.plans.forEach((p, idx) => list.push({ key: `plans:${idx}`, group: p.group || prod.defaultGroup || 'Plan', ...p }));
+      }
+      if (Array.isArray(prod.saldoPlans)) {
+        prod.saldoPlans.forEach((p, idx) => list.push({ key: `saldoPlans:${idx}`, group: p.group || 'Saldo', ...p }));
+      }
+      if (Array.isArray(prod.paquetePlans)) {
+        prod.paquetePlans.forEach((p, idx) => list.push({ key: `paquetePlans:${idx}`, group: p.group || 'Paquete', ...p }));
+      }
+      if (Array.isArray(prod.customPlans)) {
+        prod.customPlans.forEach((p, idx) => list.push({ key: `custom:${idx}`, group: p.group || prod.defaultGroup || 'Plan', ...p }));
+      }
+      return list;
+    }
+
+    async function loadCatalogOverrides() {
+      if (!isUnlocked) {
+        catalogEditorList.innerHTML = '';
+        return;
+      }
+      catalogEditorList.innerHTML = '<div class="stat-card" style="color:var(--muted);">Cargando catálogo...</div>';
+      const { data, error } = await supabaseClient.from('catalog_overrides').select('*');
+      if (error) {
+        catalogEditorList.innerHTML = `<div class="stat-card" style="color:var(--danger);">Error Supabase: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+      catalogOverrides = {};
+      (data || []).forEach((row) => {
+        catalogOverrides[row.id] = {
+          available: row.available !== false,
+          plan_overrides: row.plan_overrides || {}
+        };
+      });
+      renderCatalogEditor();
+    }
+
+    function renderCatalogEditor() {
+      if (!isUnlocked) return;
+      const q = catalogSearch.trim().toLowerCase();
+      const all = getMergedCatalog();
+      const items = all.filter((prod) => {
+        if (catalogCategoryFilter !== 'all' && prod.category !== catalogCategoryFilter) return false;
+        if (!q) return true;
+        const planNames = getProductAllPlans(prod).map((p) => {
+          const ovName = catalogOverrides[prod.id]?.plan_overrides?.[p.key]?.name;
+          return `${p.name} ${ovName || ''}`;
+        }).join(' ');
+        return `${prod.name} ${prod.originalName || ''} ${prod.category} ${planNames}`.toLowerCase().includes(q);
+      });
+
+      if (!items.length) {
+        catalogEditorList.innerHTML = '<div class="stat-card" style="color:var(--muted);text-align:center;">No hay productos en esta sección.</div>';
+        return;
+      }
+
+      catalogEditorList.innerHTML = items.map((prod) => {
+        const ov = catalogOverrides[prod.id] || { available: prod.available !== false, plan_overrides: {} };
+        const plans = getProductAllPlans(prod);
+        const isRenamed = prod.name !== prod.originalName;
+
+        return `
+          <section class="stat-card" data-prod-id="${escapeHtml(prod.id)}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid var(--line);">
+              <div>
+                <strong style="font-size:1.05rem;">${escapeHtml(prod.name)}</strong>
+                <small class="mono" style="display:inline;margin-left:0.45rem;color:var(--signal);">${escapeHtml(prod.category)}</small>
+                ${isRenamed ? `<small class="mono" style="display:inline;margin-left:0.4rem;color:var(--muted);">(orig: ${escapeHtml(prod.originalName)})</small>` : ''}
+              </div>
+              <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
+                <input type="text" class="note-input" style="width:175px;"
+                  data-prod-name="${escapeHtml(prod.id)}"
+                  value="${escapeHtml(prod.name)}"
+                  placeholder="Nombre del producto" />
+                <select class="note-input" style="width:140px;" data-prod-cat="${escapeHtml(prod.id)}">
+                  <option value="videojuegos" ${prod.category === 'videojuegos' ? 'selected' : ''}>Videojuegos</option>
+                  <option value="streaming" ${prod.category === 'streaming' ? 'selected' : ''}>Streaming</option>
+                  <option value="recargas" ${prod.category === 'recargas' ? 'selected' : ''}>Recargas</option>
+                </select>
+                <select class="note-input" style="width:140px;" data-prod-avail="${escapeHtml(prod.id)}">
+                  <option value="true" ${ov.available ? 'selected' : ''}>Disponible</option>
+                  <option value="false" ${!ov.available ? 'selected' : ''}>No disponible</option>
+                </select>
+                <button type="button" class="btn-flat" data-reset-name="${escapeHtml(prod.id)}" title="Restaurar nombre original">Restaurar</button>
+                <button type="button" class="btn-flat" data-add-item-prod="${escapeHtml(prod.id)}">Agregar item / plan</button>
+                <button type="button" class="btn-flat" data-edit-prod="${escapeHtml(prod.id)}">Editar producto</button>
+                <button type="button" class="btn-solid" style="padding:0.45rem 0.85rem;font-size:0.8rem;" data-save-prod="${escapeHtml(prod.id)}">Guardar</button>
+              </div>
             </div>
-        </div>
-    </section>
 
-    <footer>
-        <p>&copy; 2026 Andy DJ. Panel de Administración.</p>
-    </footer>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:0.55rem;">
+              ${plans.map((p) => {
+                const pov = ov.plan_overrides?.[p.key] || {};
+                const planNameVal = pov.name ? String(pov.name) : String(p.name || '');
+                const priceVal = pov.price !== undefined ? Number(pov.price) : Number(p.price || 0);
+                const availVal = pov.available !== undefined ? Boolean(pov.available) : (p.available !== false);
+                const paypalVal = pov.paypal_url ? String(pov.paypal_url) : '';
+                const inputKey = `${prod.id}::${p.key}`;
+                return `
+                  <div style="background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0.6rem 0.7rem;display:flex;flex-direction:column;gap:0.4rem;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;">
+                      <input type="text" class="note-input" style="flex:1;width:auto;font-weight:700;"
+                        data-plan-name="${escapeHtml(inputKey)}"
+                        value="${escapeHtml(planNameVal)}"
+                        placeholder="Nombre del plan" />
+                      <span class="mono" style="font-size:0.7rem;color:var(--muted);white-space:nowrap;">${escapeHtml(p.group)}</span>
+                    </div>
+                    <div style="display:flex;gap:0.4rem;align-items:center;">
+                      <input type="number" step="0.01" min="0" class="note-input" style="width:95px;"
+                        data-plan-price="${escapeHtml(inputKey)}" value="${priceVal.toFixed(2)}" />
+                      <select class="note-input" style="flex:1;width:auto;"
+                        data-plan-avail="${escapeHtml(inputKey)}">
+                        <option value="true" ${availVal ? 'selected' : ''}>Disponible</option>
+                        <option value="false" ${!availVal ? 'selected' : ''}>No disponible</option>
+                      </select>
+                    </div>
+                    <input type="url" class="note-input" style="width:100%;"
+                      data-plan-paypal="${escapeHtml(inputKey)}"
+                      value="${escapeHtml(paypalVal)}"
+                      placeholder="URL PayPal (https://paypal.me/...)" />
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        `;
+      }).join('');
 
-    <script src="script.js"></script>
+      catalogEditorList.querySelectorAll('button[data-save-prod]').forEach((btn) => {
+        btn.addEventListener('click', () => saveProductOverride(btn.dataset.saveProd));
+      });
+      catalogEditorList.querySelectorAll('button[data-reset-name]').forEach((btn) => {
+        btn.addEventListener('click', () => resetProductName(btn.dataset.resetName));
+      });
+      catalogEditorList.querySelectorAll('button[data-add-item-prod]').forEach((btn) => {
+        btn.addEventListener('click', () => openProductModal(btn.dataset.addItemProd, 'add'));
+      });
+      catalogEditorList.querySelectorAll('button[data-edit-prod]').forEach((btn) => {
+        btn.addEventListener('click', () => openProductModal(btn.dataset.editProd, 'edit'));
+      });
+    }
+
+    async function resetProductName(prodId) {
+      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      const base = DEFAULT_CATALOG.find((p) => p.id === prodId);
+      if (!base) return;
+
+      const nameInp = catalogEditorList.querySelector(`input[data-prod-name="${CSS.escape(prodId)}"]`);
+      if (nameInp) nameInp.value = base.name;
+
+      const prevOv = catalogOverrides[prodId] || {};
+      const prevPO = prevOv.plan_overrides || {};
+      const catSel = catalogEditorList.querySelector(`select[data-prod-cat="${CSS.escape(prodId)}"]`);
+      const category = catSel ? catSel.value : (prevPO.__meta?.category || base.category);
+
+      const plan_overrides = {
+        ...prevPO,
+        __meta: { name: base.name, category }
+      };
+
+      const { error } = await supabaseClient
+        .from('catalog_overrides')
+        .upsert({
+          id: prodId,
+          available: prevOv.available !== undefined ? prevOv.available : true,
+          plan_overrides,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+
+      if (error) return alert('Error al restaurar nombre: ' + error.message);
+      catalogOverrides[prodId] = { available: prevOv.available !== undefined ? prevOv.available : true, plan_overrides };
+      showToast(`Nombre restaurado: ${base.name}`);
+      renderCatalogEditor();
+    }
+
+    async function saveProductOverride(prodId) {
+      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      const prod = getMergedCatalog().find((p) => p.id === prodId);
+      if (!prod) return;
+
+      const prevOv = catalogOverrides[prodId] || {};
+      const prevPO = prevOv.plan_overrides || {};
+
+      const nameInp = catalogEditorList.querySelector(`input[data-prod-name="${CSS.escape(prodId)}"]`);
+      const catSel = catalogEditorList.querySelector(`select[data-prod-cat="${CSS.escape(prodId)}"]`);
+      const availSel = catalogEditorList.querySelector(`select[data-prod-avail="${CSS.escape(prodId)}"]`);
+      const name = (nameInp ? nameInp.value.trim() : '') || prod.name;
+      const category = catSel ? catSel.value : prod.category;
+      const available = availSel ? availSel.value === 'true' : true;
+
+      const plan_overrides = {
+        ...prevPO,
+        __meta: { name, category }
+      };
+
+      for (const p of getProductAllPlans(prod)) {
+        const key = `${prodId}::${p.key}`;
+        const planNameInp = catalogEditorList.querySelector(`input[data-plan-name="${CSS.escape(key)}"]`);
+        const priceInp = catalogEditorList.querySelector(`input[data-plan-price="${CSS.escape(key)}"]`);
+        const availInp = catalogEditorList.querySelector(`select[data-plan-avail="${CSS.escape(key)}"]`);
+        const paypalInp = catalogEditorList.querySelector(`input[data-plan-paypal="${CSS.escape(key)}"]`);
+        const planName = (planNameInp ? planNameInp.value.trim() : '') || p.name;
+        const price = priceInp ? Number(priceInp.value) : Number(p.price || 0);
+        const pAvail = availInp ? availInp.value === 'true' : true;
+        const rawPaypal = paypalInp ? paypalInp.value.trim() : (prevPO[p.key]?.paypal_url || '');
+        const paypal_url = normalizeUrl(rawPaypal);
+        if (rawPaypal && !paypal_url) {
+          return alert(`URL de PayPal inválida en "${planName}". Usa https://...`);
+        }
+        plan_overrides[p.key] = {
+          name: planName,
+          price: Number.isFinite(price) && price >= 0 ? Number(price.toFixed(2)) : Number(p.price || 0),
+          available: pAvail,
+          paypal_url
+        };
+      }
+
+      const { error } = await supabaseClient
+        .from('catalog_overrides')
+        .upsert({
+          id: prodId,
+          available,
+          plan_overrides,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+
+      if (error) return alert('Error al guardar catálogo: ' + error.message);
+      catalogOverrides[prodId] = { available, plan_overrides };
+      showToast(`Guardado: ${name}`);
+      renderCatalogEditor();
+    }
+
+    function addPlanDraftRow(prodId, category, plan = { name: '', price: '1.00', group: '', available: true }) {
+      const groups = getGroupsForProduct(prodId, category);
+      const chosenGroup = groups.includes(plan.group) ? plan.group : groups[0];
+
+      const placeholderByGroup = {
+        'Diamantes': 'Ej. 2180 + 218 diamantes',
+        'Token Evolutivo': 'Ej. 50 Token Evolutivo',
+        'Caja EVO': 'Ej. 5 Cajas EVO MP40',
+        'Pase Booyah': 'Ej. Pase Booyah Premium',
+        'Saldo': 'Ej. Saldo $2',
+        'Paquete': 'Ej. Paquete 3 GB (7d)',
+        'Pantalla': 'Ej. 1 pantalla · 30 días',
+        'Cuenta': 'Ej. Cuenta completa'
+      };
+
+      const row = document.createElement('div');
+      row.className = 'plan-draft-row';
+      row.innerHTML = `
+        <input type="text" class="note-input" style="width:100%;" data-pf="name" placeholder="${escapeHtml(placeholderByGroup[chosenGroup] || 'Nombre del item')}" value="${escapeHtml(plan.name)}" required />
+        <input type="number" step="0.01" min="0" class="note-input" style="width:100%;" data-pf="price" value="${Number(plan.price || 0).toFixed(2)}" required />
+        <select class="note-input" style="width:100%;" data-pf="group">
+          ${groups.map((g) => `<option value="${escapeHtml(g)}" ${chosenGroup === g ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}
+        </select>
+        <select class="note-input" style="width:100%;" data-pf="available">
+          <option value="true" ${plan.available !== false ? 'selected' : ''}>Disponible</option>
+          <option value="false" ${plan.available === false ? 'selected' : ''}>Agotado</option>
+        </select>
+        <button type="button" class="btn-flat danger" style="padding:0.35rem;" data-rm-plan>×</button>
+      `;
+      row.querySelector('[data-rm-plan]').addEventListener('click', () => row.remove());
+      pmPlansContainer.appendChild(row);
+    }
+
+    function openProductModal(prodId, mode = 'add') {
+      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      const prod = getMergedCatalog().find((p) => p.id === prodId);
+      if (!prod) return;
+
+      pmId.value = prod.id;
+      pmMode.value = mode;
+      pmCategory.value = prod.category;
+      pmName.value = prod.name;
+      pmAvailable.value = prod.available ? 'true' : 'false';
+      pmPlansContainer.innerHTML = '';
+
+      if (mode === 'add') {
+        productModalTitle.textContent = `Agregar item a ${prod.name}`;
+        pmPlansLabel.textContent = 'Nuevos items (se suman a la misma tarjeta, no duplican el producto)';
+        addPlanDraftRow(prod.id, prod.category, {
+          name: '',
+          price: 1.00,
+          group: getGroupsForProduct(prod.id, prod.category)[0],
+          available: true
+        });
+      } else {
+        productModalTitle.textContent = `Editar: ${prod.name}`;
+        pmPlansLabel.textContent = 'Items agregados (puedes editar o quitar)';
+        const existing = prod.customPlans || [];
+        if (existing.length) {
+          existing.forEach((p) => addPlanDraftRow(prod.id, prod.category, p));
+        } else {
+          addPlanDraftRow(prod.id, prod.category, {
+            name: '',
+            price: 1.00,
+            group: getGroupsForProduct(prod.id, prod.category)[0],
+            available: true
+          });
+        }
+      }
+
+      productModal.classList.add('open');
+    }
+
+    document.getElementById('addPlanRowBtn').addEventListener('click', () => {
+      addPlanDraftRow(pmId.value, pmCategory.value);
+    });
+    document.getElementById('closeProductModal').addEventListener('click', () => productModal.classList.remove('open'));
+    document.getElementById('cancelProductModalBtn').addEventListener('click', () => productModal.classList.remove('open'));
+    document.getElementById('closeReceiptModal').addEventListener('click', () => receiptModal.classList.remove('open'));
+    document.getElementById('closeReceiptModalBtn').addEventListener('click', () => receiptModal.classList.remove('open'));
+    receiptModal.addEventListener('click', (e) => { if (e.target === receiptModal) receiptModal.classList.remove('open'); });
+
+    document.getElementById('productForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isUnlocked) return adminAuthModal.classList.add('open');
+
+      const prodId = pmId.value;
+      const mode = pmMode.value;
+      const prod = getMergedCatalog().find((p) => p.id === prodId);
+      if (!prod) return;
+
+      const name = pmName.value.trim() || prod.name;
+      const category = pmCategory.value;
+      const available = pmAvailable.value === 'true';
+
+      const formPlans = Array.from(pmPlansContainer.querySelectorAll('.plan-draft-row')).map((row) => ({
+        name: row.querySelector('[data-pf="name"]').value.trim(),
+        price: Number(Number(row.querySelector('[data-pf="price"]').value || 0).toFixed(2)),
+        group: row.querySelector('[data-pf="group"]').value,
+        available: row.querySelector('[data-pf="available"]').value === 'true'
+      })).filter((p) => p.name);
+
+      const currentCustom = Array.isArray(prod.customPlans) ? [...prod.customPlans] : [];
+      const nextCustomPlans = mode === 'add'
+        ? [...currentCustom, ...formPlans]
+        : formPlans;
+
+      const prevPO = catalogOverrides[prodId]?.plan_overrides || {};
+      const plan_overrides = {
+        ...prevPO,
+        __meta: { name, category },
+        __custom_plans: nextCustomPlans
+      };
+
+      const { error } = await supabaseClient
+        .from('catalog_overrides')
+        .upsert({
+          id: prodId,
+          available,
+          plan_overrides,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+
+      if (error) return alert('Error al guardar: ' + error.message);
+
+      catalogOverrides[prodId] = { available, plan_overrides };
+      productModal.classList.remove('open');
+      showToast(mode === 'add' ? `Items agregados a ${name}` : `Producto actualizado: ${name}`);
+      renderCatalogEditor();
+    });
+
+    document.querySelectorAll('.filter-chip[data-cat]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.filter-chip[data-cat]').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        catalogCategoryFilter = chip.dataset.cat;
+        renderCatalogEditor();
+      });
+    });
+
+    tabOrdersBtn.addEventListener('click', () => setAdminTab('orders'));
+    tabCatalogBtn.addEventListener('click', () => setAdminTab('catalog'));
+    tabPromosBtn.addEventListener('click', () => setAdminTab('promos'));
+    document.getElementById('reloadCatalogBtn').addEventListener('click', loadCatalogOverrides);
+    document.getElementById('catalogSearch').addEventListener('input', (e) => {
+      catalogSearch = e.target.value;
+      renderCatalogEditor();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      if (activeTab === 'catalog') loadCatalogOverrides();
+      else if (activeTab === 'promos') loadPromoCodes();
+      else loadOrders();
+    });
+
+    document.getElementById('adminSearch').addEventListener('input', (e) => { searchText = e.target.value; renderTable(); });
+    document.querySelectorAll('.filter-chip[data-status]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.filter-chip[data-status]').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        statusFilter = chip.dataset.status;
+        renderTable();
+      });
+    });
+
+    adminAuthBtn.addEventListener('click', () => {
+      if (isUnlocked) {
+        isUnlocked = false;
+        sessionStorage.removeItem(AUTH_STORAGE_KEY);
+        syncAuthUI();
+        showToast('Sesión cerrada');
+      } else {
+        adminAuthModal.classList.add('open');
+      }
+    });
+
+    document.getElementById('closeAdminAuth').addEventListener('click', () => {
+      isUnlocked = false;
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      syncAuthUI();
+    });
+
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = document.getElementById('adminUser').value.trim().toUpperCase();
+      const pass = document.getElementById('adminPassword').value.trim().toUpperCase();
+      if (user !== ADMIN_USER || pass !== ADMIN_PASS) {
+        isUnlocked = false;
+        sessionStorage.removeItem(AUTH_STORAGE_KEY);
+        syncAuthUI();
+        return alert('Credenciales incorrectas. Usa USUARIO: ADMIN y CONTRASEÑA: ADMIN.');
+      }
+      isUnlocked = true;
+      sessionStorage.setItem(AUTH_STORAGE_KEY, '1');
+      syncAuthUI();
+      showToast('Acceso concedido');
+    });
+
+    supabaseClient
+      .channel('admin-orders-rt')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (payload) => {
+        if (!isUnlocked) return;
+        loadOrders();
+        if (payload.eventType === 'INSERT' && payload.new) {
+          showToast(`Nuevo pedido: ${payload.new.order_code || ''}`);
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'promo_codes' }, () => {
+        if (!isUnlocked) return;
+        if (activeTab === 'promos') loadPromoCodes();
+      })
+      .subscribe();
+
+    syncAuthUI();
+  </script>
 </body>
 </html>

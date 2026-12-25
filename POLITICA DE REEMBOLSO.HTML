@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090c10" />
+  <title>Política de Reembolso · MitadPay EC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090c10; --panel: #10161d; --line: #23303d; --ink: #eef3f8;
+      --muted: #8b9bb0; --signal: #38e58d; --danger: #f05252;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.6; min-height: 100dvh; -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 16, 0.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1040px; margin: 0 auto; padding: 0.75rem 1.25rem;
+      display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 0.55rem; text-decoration: none; color: var(--ink); font-weight: 700; }
+    .brand-box {
+      width: 30px; height: 30px; border-radius: 6px; background: var(--signal); color: #06130c;
+      display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700;
+    }
+    .country-tag {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--signal);
+      border: 1px solid rgba(56, 229, 141, 0.35); padding: 0.12rem 0.38rem; border-radius: 4px;
+    }
+    .nav-links { margin-left: auto; display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .nav-link {
+      background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+      text-decoration: none; padding: 0.45rem 0.8rem; border-radius: 8px; font-size: 0.84rem; font-weight: 600;
+    }
+    .nav-link.active { border-color: var(--signal); color: var(--signal); }
+    .wrap { max-width: 1040px; margin: 1.75rem auto 4rem; padding: 0 1.25rem; }
+    .hero {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 1.75rem; margin-bottom: 1.15rem;
+    }
+    .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--signal); letter-spacing: 0.08em; margin-bottom: 0.45rem; }
+    h1 { font-size: clamp(1.65rem, 3.2vw, 2.3rem); letter-spacing: -0.025em; margin-bottom: 0.45rem; }
+    .lead { color: var(--muted); font-size: 0.95rem; }
+    .doc-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem;
+    }
+    .doc-section h2 { font-size: 1.08rem; margin-bottom: 0.4rem; }
+    .doc-section p, .doc-section li { color: var(--muted); font-size: 0.92rem; }
+    .doc-section ul { padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.35rem; }
+    .pill-ok { color: var(--signal); font-weight: 700; }
+    .pill-no { color: #f87171; font-weight: 700; }
+    .footer {
+      max-width: 1040px; margin: 0 auto; padding: 1.25rem; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; font-size: 0.82rem; color: var(--muted);
+    }
+    .footer a { color: var(--ink); text-decoration: none; }
+    .footer a:hover { color: var(--signal); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-box">MP</span>
+        <span>MitadPay</span>
+        <span class="country-tag">EC</span>
+      </a>
+      <nav class="nav-links" aria-label="Navegación legal">
+        <a href="index.html" class="nav-link">Tienda</a>
+        <a href="quien-somos.html" class="nav-link">Quiénes somos</a>
+        <a href="empleo.html" class="nav-link">Empleo</a>
+        <a href="FAQ.HTML" class="nav-link">FAQ</a>
+        <a href="POLITICA%20DE%20REEMBOLSO.HTML" class="nav-link active">Reembolsos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">GARANTÍA Y DEVOLUCIONES · ECUADOR</p>
+      <h1>Política de Reembolso</h1>
+      <p class="lead">Condiciones bajo las cuales procede reembolso, reposición o crédito en cuenta dentro de MitadPay EC.</p>
+    </section>
+
+    <article class="doc-card">
+      <section class="doc-section">
+        <h2>1. Casos en los que <span class="pill-ok">SÍ aplica</span> reembolso o reposición</h2>
+        <ul>
+          <li>El pago fue verificado/confirmado y el pedido no pudo entregarse por falta de stock o falla operativa nuestra.</li>
+          <li>Se cobró un monto superior al publicado en el catálogo para el mismo paquete.</li>
+          <li>En suscripciones de streaming, si ocurre caída antes del plazo acordado y no es posible reponer el acceso.</li>
+        </ul>
+      </section>
+
+      <section class="doc-section">
+        <h2>2. Casos en los que <span class="pill-no">NO aplica</span> reembolso</h2>
+        <ul>
+          <li>Recargas ya acreditadas exitosamente al <strong>UID / ID de jugador</strong> o línea móvil ingresada por el cliente.</li>
+          <li>Pedidos rechazados por comprobante inválido, duplicado o sin pago efectivo.</li>
+          <li>Sanciones, bloqueos o cambios de región aplicados directamente por el editor del juego o plataforma.</li>
+        </ul>
+      </section>
+
+      <section class="doc-section">
+        <h2>3. Cómo solicitar revisión</h2>
+        <p>Ten a la mano tu código de pedido (<code>EC-...</code>), código de pago (si aplica) y el detalle del producto. Una vez aprobada la devolución, se emitirá por el mismo medio o como saldo interno según corresponda.</p>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span>MitadPay Ecuador · Valores en USD</span>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+      <a href="index.html">Tienda</a>
+      <a href="quien-somos.html">Quiénes somos</a>
+      <a href="empleo.html">Empleo</a>
+      <a href="TERMINO%20Y%20CONDICION.HTML">Términos y condiciones</a>
+      <a href="FAQ.HTML">FAQ</a>
+    </div>
+  </footer>
+</body>
+</html>

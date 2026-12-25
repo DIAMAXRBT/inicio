@@ -1,89 +1,602 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Andy DJ | Official Website</title>
-    <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090c10" />
+  <title>MitadPay · Recargas y Suscripciones (EC)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <!-- PayPal JavaScript SDK v6 (sin query string legacy) -->
+  <script src="https://www.paypal.com/web-sdk/v6/core" async></script>
+  <style>
+    .spa-view-full {
+      width: 100%;
+      min-height: calc(100dvh - 96px);
+      background: var(--bg);
+    }
+    .profiles-iframe {
+      width: 100%;
+      height: calc(100dvh - 96px);
+      min-height: 720px;
+      border: none;
+      display: block;
+      background: var(--bg);
+    }
+    .field textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 76px;
+      outline: none;
+    }
+    .field textarea:focus { border-color: var(--signal); }
+
+    footer.mp-mega-footer {
+      border-top: 1px solid var(--line);
+      background: #05070b;
+      color: var(--muted);
+      padding: 3rem 1.25rem 2rem;
+      margin-top: 3rem;
+    }
+    .mp-footer-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    .mp-footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+    }
+    .mp-footer-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--signal);
+      display: inline-block;
+    }
+    .mp-footer-cols {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 2rem;
+      margin-top: 1.6rem;
+    }
+    .mp-footer-cols h3 {
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+    .mp-footer-cols ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 0.45rem;
+      font-size: 0.88rem;
+    }
+    .mp-footer-cols a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .mp-footer-cols a:hover {
+      color: var(--ink);
+    }
+    .mp-footer-bottom {
+      margin-top: 2.5rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 0.85rem;
+    }
+    .mp-footer-legal {
+      display: flex;
+      gap: 1.1rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .mp-footer-legal a {
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .mp-footer-legal a:hover {
+      color: var(--signal);
+    }
+  </style>
 </head>
 <body>
+  <!-- Capa de nieve cayendo (no bloquea clics) -->
+  <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
 
-    <header>
-        <div class="logo">ANDY <span>DJ</span></div>
-        <nav class="nav-links">
-            <a href="index.html" class="active">Inicio</a>
-            <a href="packgratis.html">Pack Gratis</a>
-            <a href="packpro.html">Pack Pro</a>
-            <a href="admin.html">Admin</a>
-            <a href="#contacto">Contacto</a>
-        </nav>
-        <div class="menu-toggle" id="mobile-menu">
-            <i class="fas fa-bars"></i>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand" id="brandHomeLink">
+        <span class="brand-box">MP</span>
+        <span class="brand-text">MitadPay</span>
+        <span class="country-tag">EC</span>
+      </a>
+
+      <div class="search-box">
+        <input type="search" id="searchInput" placeholder="Buscar juego, plan o operadora..." autocomplete="off" />
+        <kbd class="kbd-hint">/</kbd>
+      </div>
+
+      <div class="topbar-right">
+        <button class="btn-account" id="openProfilesViewBtn" type="button">
+          <span>Perfiles</span>
+        </button>
+        <a class="btn-account" href="torneo.html" style="text-decoration:none;">
+          <span>Torneos</span>
+        </a>
+        <button class="btn-account" id="openPaymentsBtn" type="button">
+          <span>Pagos</span>
+          <span class="cart-num" id="paymentsCount">0</span>
+        </button>
+        <button class="btn-cart" id="openCartBtn" type="button">
+          <span>Carrito</span>
+          <span class="cart-num" id="cartCount">0</span>
+        </button>
+        <button class="btn-account" id="openAuthBtn" type="button">
+          <span id="authBtnLabel">Acceder</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="ticker-strip">
+      <div class="ticker-track" id="tickerTrack">
+        <span>Comunidad WhatsApp activa</span>
+        <span>·</span>
+        <span>Código de pago (6–7 dígitos), Transferencia Bancaria y PayPhone EC</span>
+        <span>·</span>
+        <span>Claro, Tigo y CNT: saldo normal o paquete</span>
+        <span>·</span>
+        <span>Comunidad WhatsApp activa</span>
+        <span>·</span>
+        <span>Código de pago (6–7 dígitos), Transferencia Bancaria y PayPhone EC</span>
+        <span>·</span>
+        <span>Claro, Tigo y CNT: saldo normal o paquete</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="session-bar hidden" id="accountBanner">
+    <div class="session-inner">
+      <div class="session-data">
+        <strong id="bannerName">Cuenta</strong>
+        <span id="bannerEmail">-</span>
+        <span class="mono" id="bannerPhone">-</span>
+      </div>
+      <div class="session-actions">
+        <button class="btn-flat" id="openProfileBtn" type="button">Editar Perfil</button>
+        <button class="btn-flat" id="openMyPublicProfileBtn" type="button">Ver Perfil Público</button>
+        <button class="btn-flat danger" id="logoutBtn" type="button">Salir</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="storeMainView">
+    <section class="stage">
+      <!-- Contador de Año Nuevo 2026 -> 2027 -->
+      <div class="ny-banner" id="newYearBanner">
+        <div class="ny-left">
+          <span class="ny-badge mono">MODO NAVIDEÑO · EC</span>
+          <strong class="ny-title" id="nyTitle">Despidiendo el 2026 → 2027</strong>
+          <small class="ny-sub" id="nySub">Cuenta regresiva para el Año Nuevo</small>
         </div>
-    </header>
 
-    <section id="inicio" class="hero">
-        <div class="hero-content">
-            <h1>ANDY <span>DJ</span></h1>
-            <p>Siente el bajo, vive la música. El mejor beat para tus noches.</p>
-            <div class="hero-btns">
-                <a href="packgratis.html" class="btn-neon">Ver Packs Gratis</a>
-                <a href="packpro.html" class="btn-neon pro-glow">Ver Packs Pro</a>
+        <div class="ny-countdown mono" id="nyCountdown">
+          <div class="ny-unit"><span id="nyDays">00</span><small>DÍAS</small></div>
+          <span class="ny-sep">:</span>
+          <div class="ny-unit"><span id="nyHours">00</span><small>HRS</small></div>
+          <span class="ny-sep">:</span>
+          <div class="ny-unit"><span id="nyMinutes">00</span><small>MIN</small></div>
+          <span class="ny-sep">:</span>
+          <div class="ny-unit"><span id="nySeconds">00</span><small>SEG</small></div>
+        </div>
+      </div>
+
+      <div class="stage-grid">
+        <div class="hero-card" id="heroSpotlight">
+          <div class="hero-content">
+            <p class="eyebrow">OPERACIÓN LOCAL · ECUADOR</p>
+            <h1>Recargas directas sin fricción.</h1>
+            <p class="lead">
+              Diamantes, UC, Robux, suscripciones y saldo o paquetes para Claro, Tigo y CNT.
+              Tu cuenta y tus pedidos quedan registrados en Supabase.
+            </p>
+            <div class="hero-actions">
+              <a href="#catalog" class="btn-solid">Ver catálogo</a>
+              <button type="button" class="btn-ghost" id="heroAuthBtn">Crear cuenta</button>
             </div>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric">
+              <span class="mono">09:00–23:00</span>
+              <small>Despacho EC</small>
+            </div>
+            <div class="metric">
+              <span class="mono" id="liveOrdersCounter">6.132</span>
+              <small>Procesadas hoy</small>
+            </div>
+          </div>
         </div>
+
+        <aside class="feed-card">
+          <div class="feed-top">
+            <span>AVISOS</span>
+            <span class="mono" id="newsCounter">01/04</span>
+          </div>
+          <div class="feed-buttons" id="newsList">
+            <button type="button" class="feed-btn active" data-detail="Genera un código de 6–7 dígitos, paga en Wallet Nova y pulsa 'Ya pagué y verificar'.">
+              <span>Pago por código Wallet Nova</span>
+              <span class="mono">→</span>
+            </button>
+            <button type="button" class="feed-btn" data-detail="En Claro, Tigo y CNT puedes cambiar entre Saldo Normal y Paquete dentro del modal.">
+              <span>Saldo normal o paquete</span>
+              <span class="mono">→</span>
+            </button>
+            <button type="button" class="feed-btn" data-detail="Al registrarte con correo, contraseña y teléfono se crea tu fila en profiles.">
+              <span>Perfil en Supabase</span>
+              <span class="mono">→</span>
+            </button>
+            <button type="button" class="feed-btn" data-detail="Verifica siempre tu ID de jugador o número de 10 dígitos antes de agregar.">
+              <span>Control de ID y línea</span>
+              <span class="mono">→</span>
+            </button>
+          </div>
+          <p class="feed-note" id="newsDetail">Genera un código de 6–7 dígitos, paga en Wallet Nova y pulsa 'Ya pagué y verificar'.</p>
+        </aside>
+      </div>
     </section>
 
-    <section id="sobre-mi" class="about">
-        <div class="container">
-            <h2>Sobre <span>Mí</span></h2>
-            <div class="about-grid">
-                <div class="about-img">
-                    <div class="img-frame">
-                        <i class="fas fa-headphones-alt"></i>
-                    </div>
-                </div>
-                <div class="about-text">
-                    <h3>¡Hola! Soy Andy DJ</h3>
-                    <p>Apasionado por la música electrónica, el reggaetón y los mejores ritmos. Proveedor de ediciones, intros y remixes exclusivos para DJs profesionales y aficionados.</p>
-                    <div class="stats">
-                        <div class="stat-box">
-                            <h4>+50</h4>
-                            <p>Packs Lanzados</p>
-                        </div>
-                        <div class="stat-box">
-                            <h4>100%</h4>
-                            <p>Calidad Audio</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <nav class="filter-bar" id="catalog" aria-label="Categorías">
+      <button class="filter-chip active" data-filter="all" type="button">Todo</button>
+      <button class="filter-chip" data-filter="videojuegos" type="button">Videojuegos</button>
+      <button class="filter-chip" data-filter="streaming" type="button">TV / Suscripción</button>
+      <button class="filter-chip" data-filter="recargas" type="button">Saldo o paquete</button>
+    </nav>
+
+    <main id="catalogContainer"></main>
+  </div>
+
+  <section id="profilesEmbeddedView" class="spa-view-full hidden" aria-label="Perfiles y Comunidad">
+    <iframe id="profilesIframe" class="profiles-iframe" src="about:blank" title="Perfiles MitadPay"></iframe>
+  </section>
+
+  <div class="activity-pill" id="liveTicker">
+    <span class="pulse-dot"></span>
+    <span class="mono" id="tickerUser">val***</span>
+    <span id="tickerMsg">Free Fire · 520 diamantes</span>
+  </div>
+
+  <div class="notif-stack" id="notifStack" aria-live="polite"></div>
+
+  <!-- Modal compartido: Transferencia Bancaria (3 pasos) y PayPal API v2 -->
+  <div class="backdrop" id="bankTransferModal" role="dialog" aria-modal="true">
+    <div class="dialog dialog-checkout">
+      <div class="dialog-head">
+        <div>
+          <span class="mono checkout-kicker" id="bankStepKicker">PASO 1 DE 3 · TRANSFERENCIA BANCARIA</span>
+          <h2 id="bankModalTitle">ELIGE TU BANCO</h2>
         </div>
-    </section>
+        <button class="x-btn" id="closeBankModalBtn" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div id="bankTransferBody"></div>
+    </div>
+  </div>
 
-    <section id="contacto" class="contact">
-        <div class="container">
-            <h2>Contrataciones & <span>Booking</span></h2>
-            <p>¿Tienes una fiesta, evento privado o quieres cotizar un show? Escríbeme directo.</p>
-            <div class="contact-box">
-                <a href="https://wa.me/" target="_blank" class="social-btn whatsapp">
-                    <i class="fab fa-whatsapp"></i> WhatsApp Directo
-                </a>
-                <a href="#" class="social-btn instagram">
-                    <i class="fab fa-instagram"></i> Instagram
-                </a>
-                <a href="#" class="social-btn tiktok">
-                    <i class="fab fa-tiktok"></i> TikTok
-                </a>
-            </div>
+  <div class="backdrop" id="paymentsModal" role="dialog" aria-modal="true">
+    <div class="dialog dialog-checkout">
+      <div class="dialog-head">
+        <div>
+          <span class="mono checkout-kicker">TIEMPO REAL · SUPABASE + WALLET NOVA</span>
+          <h2>Estado de mis pagos</h2>
         </div>
-    </section>
+        <button class="x-btn" id="closePaymentsBtn" type="button" aria-label="Cerrar">×</button>
+      </div>
 
-    <footer>
-        <p>&copy; 2026 Andy DJ. Todos los derechos reservados.</p>
-    </footer>
+      <form id="lookupOrderForm" style="display:flex;gap:0.5rem;margin-bottom:0.9rem;flex-wrap:wrap;">
+        <input
+          type="text"
+          id="lookupOrderInput"
+          class="search-box-input"
+          style="flex:1;min-width:200px;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:0.6rem 0.75rem;border-radius:8px;"
+          placeholder="Buscar código (ej. EC-123456 o código de pago)"
+        />
+        <button class="btn-solid" type="submit">Consultar</button>
+        <button class="btn-flat" id="refreshPaymentsBtn" type="button">Actualizar</button>
+      </form>
 
-    <script src="script.js"></script>
+      <div id="paymentsList" style="display:flex;flex-direction:column;gap:0.6rem;"></div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="productModal" role="dialog" aria-modal="true">
+    <div class="dialog dialog-checkout">
+      <div class="dialog-head">
+        <div>
+          <span class="mono checkout-kicker" id="modalKicker">CATÁLOGO</span>
+          <h2 id="modalTitle">Producto</h2>
+        </div>
+        <button class="x-btn" id="closeModalBtn" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="authModal" role="dialog" aria-modal="true">
+    <div class="dialog">
+      <div class="dialog-head">
+        <h2 id="authModalTitle">Iniciar sesión</h2>
+        <button class="x-btn" id="closeAuthBtn" type="button" aria-label="Cerrar">×</button>
+      </div>
+
+      <div class="seg-control">
+        <button type="button" class="seg-btn active" id="tabLoginBtn">Entrar</button>
+        <button type="button" class="seg-btn" id="tabRegisterBtn">Crear cuenta</button>
+      </div>
+
+      <form id="authForm">
+        <div class="field hidden" id="nameGroup">
+          <label for="authName">Nombre completo</label>
+          <input type="text" id="authName" placeholder="Ej. Mateo Andrade" />
+        </div>
+        <div class="field">
+          <label for="authEmail">Correo electrónico</label>
+          <input type="email" id="authEmail" required placeholder="correo@ejemplo.com" />
+        </div>
+        <div class="field hidden" id="phoneGroup">
+          <label for="authPhone">Teléfono (Ecuador)</label>
+          <input type="tel" id="authPhone" placeholder="0991234567" />
+        </div>
+        <div class="field">
+          <label for="authPassword">Contraseña</label>
+          <input type="password" id="authPassword" required minlength="6" placeholder="Mínimo 6 caracteres" />
+        </div>
+        <button class="btn-solid full" id="authSubmitBtn" type="submit">Continuar</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="backdrop" id="profileModal" role="dialog" aria-modal="true">
+    <div class="dialog">
+      <div class="dialog-head">
+        <h2>Cuenta y editar perfil</h2>
+        <button class="x-btn" id="closeProfileBtn" type="button" aria-label="Cerrar">×</button>
+      </div>
+
+      <div class="kv-box">
+        <div><span>UID</span><strong class="mono" id="profileId">-</strong></div>
+        <div><span>Correo</span><strong id="profileEmail">-</strong></div>
+        <div><span>Teléfono</span><strong class="mono" id="profilePhoneDisplay">-</strong></div>
+      </div>
+
+      <form id="profileForm">
+        <div class="field">
+          <label for="profileNameInput">Nombre completo</label>
+          <input type="text" id="profileNameInput" required />
+        </div>
+        <div class="field">
+          <label for="profileUsernameInput">Alias público (@usuario)</label>
+          <input type="text" id="profileUsernameInput" placeholder="ej. jeremy_ec" />
+        </div>
+        <div class="field">
+          <label for="profilePhoneInput">Teléfono</label>
+          <input type="tel" id="profilePhoneInput" placeholder="0991234567" />
+        </div>
+        <div class="field">
+          <label for="profileBioInput">Descripción / Biografía</label>
+          <textarea id="profileBioInput" placeholder="Escribe una descripción para tu perfil..."></textarea>
+        </div>
+        <div class="field">
+          <label for="profileColorInput">Color de portada</label>
+          <input type="color" id="profileColorInput" value="#38e58d" style="height:42px;padding:0.2rem;" />
+        </div>
+        <button class="btn-solid full" id="saveProfileBtn" type="submit">Guardar en Supabase</button>
+      </form>
+    </div>
+  </div>
+
+  <aside class="drawer" id="cartDrawer" aria-label="Carrito">
+    <div class="dialog-head">
+      <h2>Carrito</h2>
+      <button class="x-btn" id="closeCartBtn" type="button" aria-label="Cerrar">×</button>
+    </div>
+    <div class="drawer-list" id="cartItems"></div>
+    <div class="drawer-foot">
+      <div class="field">
+        <label for="paymentMethod">Método de pago</label>
+        <select id="paymentMethod">
+          <option value="Código de pago">Código de pago (Wallet Nova · 6–7 dígitos)</option>
+          <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+          <option value="Banco Guayaquil / PayPhone">Banco Guayaquil / PayPhone</option>
+          <option value="Binance Pay">Binance Pay</option>
+          <option value="Tarjeta (PayPal)">PayPal / Tarjeta (prueba)</option>
+        </select>
+      </div>
+
+      <div class="pay-code-box" id="cartPayCodeBox">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+          <span class="mono" style="font-size:0.72rem;color:var(--muted);">CÓDIGO DE PAGO</span>
+          <strong class="mono" id="generatedPayCode" style="font-size:1.05rem;color:var(--signal);">—</strong>
+        </div>
+        <div style="display:flex;gap:0.45rem;">
+          <button type="button" class="btn-flat" id="generateCodeBtn" style="flex:1;">Generar código</button>
+          <button type="button" class="btn-flat" id="copyCodeBtn">Copiar</button>
+        </div>
+        <small style="color:var(--muted);font-size:0.72rem;">
+          Paga este monto con tu código en Wallet Nova y luego en <strong>Pagos</strong> pulsa <strong>Ya pagué y verificar</strong>.
+        </small>
+      </div>
+
+      <div class="field" style="margin-top:0.55rem;">
+        <label for="promoCodeInput">Código de descuento (por sección o global)</label>
+        <div style="display:flex;gap:0.4rem;">
+          <input
+            type="text"
+            id="promoCodeInput"
+            placeholder="Ej. FF10 o MITAD5"
+            autocomplete="off"
+            style="flex:1;text-transform:uppercase;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:0.55rem 0.65rem;border-radius:8px;font-size:0.84rem;"
+          />
+          <button type="button" class="btn-flat" id="applyPromoBtn">Aplicar</button>
+          <button type="button" class="btn-flat hidden" id="clearPromoBtn">Quitar</button>
+        </div>
+        <small id="promoFeedback" class="mono" style="display:block;margin-top:0.3rem;font-size:0.73rem;color:var(--muted);"></small>
+      </div>
+
+      <div class="total-line">
+        <span>Total USD</span>
+        <strong class="mono" id="cartTotal">$0.00</strong>
+      </div>
+      <div id="paypalCardContainer" class="hidden" style="margin-bottom:0.55rem;"></div>
+      <button class="btn-solid full" id="checkoutBtn" type="button">Registrar pedido</button>
+    </div>
+  </aside>
+
+  <div class="snackbar" id="toast">Listo</div>
+
+  <footer class="mp-mega-footer" id="mainFooter">
+    <div class="mp-footer-inner">
+      <a class="mp-footer-brand" href="#storeMainView">
+        <span class="mp-footer-dot"></span>
+        <span>MitadPay Ecuador</span>
+      </a>
+
+      <div class="mp-footer-cols">
+        <div>
+          <h3>Productos</h3>
+          <ul>
+            <li><a href="#catalog" class="footer-filter-link" data-filter="videojuegos">Videojuegos</a></li>
+            <li><a href="#catalog" class="footer-filter-link" data-filter="streaming">TV / Suscripción</a></li>
+            <li><a href="#catalog" class="footer-filter-link" data-filter="recargas">Saldo y paquetes EC</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Pagos</h3>
+          <ul>
+            <li><a href="#cartDrawer" id="footerCodePayLink">Código de pago (Wallet Nova)</a></li>
+            <li><a href="#cartDrawer" id="footerBankPayLink">Transferencia Bancaria</a></li>
+            <li><a href="#paymentsModal" id="footerPaymentsLink">Estado en tiempo real</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Empresa</h3>
+          <ul>
+            <li><a href="quien-somos.html">Quiénes somos</a></li>
+            <li><a href="empleo.html">Empleos ↗</a></li>
+            <li><a href="torneo.html">Torneos</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="mp-footer-bottom">
+        <div class="mp-footer-legal">
+          <span>© MitadPay Ecuador · Valores en USD</span>
+          <a href="TERMINO%20Y%20CONDICION.HTML" rel="noopener noreferrer">Términos y condiciones</a>
+          <a href="FAQ.HTML" rel="noopener noreferrer">FAQ</a>
+          <a href="POLITICA%20DE%20REEMBOLSO.HTML" rel="noopener noreferrer">Política de reembolso</a>
+        </div>
+        <span class="mono" id="realtimeStatus">Realtime: conectando…</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const isAndroid = /Android/i.test(navigator.userAgent || '');
+      document.body.classList.toggle('android-mode', isAndroid);
+      document.body.dataset.platform = isAndroid ? 'android' : 'web';
+    })();
+  </script>
+  <script src="app.js"></script>
+  <script>
+    (() => {
+      const storeMainView = document.getElementById('storeMainView');
+      const mainFooter = document.getElementById('mainFooter');
+      const liveTicker = document.getElementById('liveTicker');
+      const profilesView = document.getElementById('profilesEmbeddedView');
+      const profilesIframe = document.getElementById('profilesIframe');
+      const openProfilesViewBtn = document.getElementById('openProfilesViewBtn');
+      const openMyPublicProfileBtn = document.getElementById('openMyPublicProfileBtn');
+      const brandHomeLink = document.getElementById('brandHomeLink');
+
+      function openProfilesView(userId = '') {
+        const target = userId ? `perfiles.html?id=${encodeURIComponent(userId)}` : 'perfiles.html';
+        if (profilesIframe.getAttribute('src') !== target) {
+          profilesIframe.setAttribute('src', target);
+        }
+        storeMainView.classList.add('hidden');
+        mainFooter?.classList.add('hidden');
+        liveTicker?.classList.add('hidden');
+        profilesView.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      function closeProfilesView() {
+        profilesView.classList.add('hidden');
+        storeMainView.classList.remove('hidden');
+        mainFooter?.classList.remove('hidden');
+        liveTicker?.classList.remove('hidden');
+      }
+
+      openProfilesViewBtn?.addEventListener('click', () => openProfilesView());
+      brandHomeLink?.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeProfilesView();
+      });
+      openMyPublicProfileBtn?.addEventListener('click', () => {
+        const uid = (typeof currentUser !== 'undefined' && currentUser?.id) ? currentUser.id : '';
+        openProfilesView(uid);
+      });
+
+      document.querySelectorAll('.footer-filter-link').forEach((link) => {
+        link.addEventListener('click', () => {
+          closeProfilesView();
+          const filter = link.dataset.filter || 'all';
+          document.querySelector(`.filter-chip[data-filter="${filter}"]`)?.click();
+        });
+      });
+
+      document.getElementById('footerCodePayLink')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        const sel = document.getElementById('paymentMethod');
+        if (sel) { sel.value = 'Código de pago'; sel.dispatchEvent(new Event('change')); }
+        document.getElementById('openCartBtn')?.click();
+      });
+
+      document.getElementById('footerBankPayLink')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        const sel = document.getElementById('paymentMethod');
+        if (sel) { sel.value = 'Transferencia Bancaria'; sel.dispatchEvent(new Event('change')); }
+        document.getElementById('openCartBtn')?.click();
+      });
+
+      document.getElementById('footerPaymentsLink')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.getElementById('openPaymentsBtn')?.click();
+      });
+    })();
+  </script>
 </body>
 </html>

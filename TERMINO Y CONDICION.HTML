@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090c10" />
+  <title>Términos y Condiciones · MitadPay EC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090c10;
+      --panel: #10161d;
+      --panel-2: #161f29;
+      --line: #23303d;
+      --line-strong: #354759;
+      --ink: #eef3f8;
+      --muted: #8b9bb0;
+      --signal: #38e58d;
+      --signal-press: #24c673;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 16, 0.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1040px; margin: 0 auto; padding: 0.75rem 1.25rem;
+      display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 0.55rem; text-decoration: none; color: var(--ink); font-weight: 700; }
+    .brand-box {
+      width: 30px; height: 30px; border-radius: 6px; background: var(--signal); color: #06130c;
+      display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700;
+    }
+    .country-tag {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--signal);
+      border: 1px solid rgba(56, 229, 141, 0.35); padding: 0.12rem 0.38rem; border-radius: 4px;
+    }
+    .nav-links { margin-left: auto; display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .nav-link {
+      background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+      text-decoration: none; padding: 0.45rem 0.8rem; border-radius: 8px; font-size: 0.84rem; font-weight: 600;
+    }
+    .nav-link.active { border-color: var(--signal); color: var(--signal); }
+    .wrap { max-width: 1040px; margin: 1.75rem auto 4rem; padding: 0 1.25rem; }
+    .hero {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 1.75rem; margin-bottom: 1.15rem;
+    }
+    .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--signal); letter-spacing: 0.08em; margin-bottom: 0.45rem; }
+    h1 { font-size: clamp(1.65rem, 3.2vw, 2.3rem); letter-spacing: -0.025em; margin-bottom: 0.45rem; }
+    .lead { color: var(--muted); font-size: 0.95rem; }
+    .doc-card {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem;
+    }
+    .doc-section h2 { font-size: 1.08rem; margin-bottom: 0.4rem; color: var(--ink); }
+    .doc-section p, .doc-section li { color: var(--muted); font-size: 0.92rem; }
+    .doc-section ul { padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.35rem; }
+    .notice {
+      border-left: 3px solid var(--signal); background: var(--bg); border-radius: 8px;
+      padding: 0.85rem 1rem; font-size: 0.88rem; color: var(--ink);
+    }
+    .footer {
+      max-width: 1040px; margin: 0 auto; padding: 1.25rem; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; font-size: 0.82rem; color: var(--muted);
+    }
+    .footer a { color: var(--ink); text-decoration: none; }
+    .footer a:hover { color: var(--signal); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-box">MP</span>
+        <span>MitadPay</span>
+        <span class="country-tag">EC</span>
+      </a>
+      <nav class="nav-links" aria-label="Navegación legal">
+        <a href="index.html" class="nav-link">Tienda</a>
+        <a href="TERMINO%20Y%20CONDICION.HTML" class="nav-link active">Términos</a>
+        <a href="FAQ.HTML" class="nav-link">FAQ</a>
+        <a href="POLITICA%20DE%20REEMBOLSO.HTML" class="nav-link">Reembolsos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">DOCUMENTO LEGAL · ECUADOR</p>
+      <h1>Términos y Condiciones</h1>
+      <p class="lead">Reglas de uso para recargas de videojuegos, suscripciones de streaming, saldos/paquetes de operadoras y pagos mediante código Wallet Nova.</p>
+    </section>
+
+    <article class="doc-card">
+      <div class="notice">
+        <strong>Resumen:</strong> Todos los precios se expresan en <strong>USD</strong>. Verifica tu UID, número de 10 dígitos o correo antes de confirmar un pedido.
+      </div>
+
+      <section class="doc-section">
+        <h2>1. Alcance del servicio</h2>
+        <p>MitadPay EC actúa como plataforma de intermediación para pedidos digitales (diamantes, tokens evolutivos, cajas EVO, UC, Robux, perfiles/cuentas de streaming y saldo o paquetes móviles en Ecuador).</p>
+      </section>
+
+      <section class="doc-section">
+        <h2>2. Responsabilidad sobre los datos ingresados</h2>
+        <ul>
+          <li>El usuario es responsable de ingresar el <strong>UID / ID de jugador</strong>, zona (cuando aplique), línea móvil o correo correcto.</li>
+          <li>La verificación automática de cuenta es informativa y no garantiza disponibilidad permanente del servidor del juego o plataforma.</li>
+        </ul>
+      </section>
+
+      <section class="doc-section">
+        <h2>3. Pagos y códigos de Wallet Nova</h2>
+        <ul>
+          <li>Los pedidos se registran inicialmente en estado <strong>Pendiente</strong>.</li>
+          <li>Si eliges <strong>Código de pago</strong>, el comprobante debe corresponder al monto total en USD del pedido para poder marcarse como verificado.</li>
+          <li>El panel administrativo puede rechazar pedidos con comprobantes duplicados, alterados o de monto insuficiente.</li>
+        </ul>
+      </section>
+
+      <section class="doc-section">
+        <h2>4. Tiempos de entrega y disponibilidad</h2>
+        <p>El horario habitual de despacho es de <strong>09:00 a 23:00 (hora EC)</strong>. Si un paquete o ítem cambia a <em>No disponible</em> por mantenimiento o stock, se notificará en el estado del pedido.</p>
+      </section>
+
+      <section class="doc-section">
+        <h2>5. Uso indebido y antifraude</h2>
+        <p>Queda prohibido el uso de comprobantes falsos, intentos de automatización abusiva o reventa no autorizada de códigos promocionales. Ante incidencias, el pedido podrá pausarse para revisión.</p>
+      </section>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <span>MitadPay Ecuador · Valores en USD</span>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+      <a href="index.html">Tienda</a>
+      <a href="FAQ.HTML">FAQ</a>
+      <a href="POLITICA%20DE%20REEMBOLSO.HTML">Política de reembolso</a>
+    </div>
+  </footer>
+</body>
+</html>

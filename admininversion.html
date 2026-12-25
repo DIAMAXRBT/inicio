@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MitadPay · Admin Inversión</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0f131a;
+      --panel: #171c26;
+      --bar: #1b202b;
+      --line: #2b3446;
+      --ink: #eef2f7;
+      --muted: #8e99ad;
+      --green: #16c784;
+      --red: #ea3943;
+      --blue: #38bdf8;
+      --orange: #ff6a00;
+      --gold: #f0b90b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      min-height: 52px;
+      background: rgba(27, 32, 43, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.45rem 0.75rem;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 0.92rem; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
+    .top-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+
+    .btn {
+      background: #242c3b;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.46rem 0.72rem;
+      min-height: 36px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--green); }
+    .btn.green { background: var(--green); color: #05160e; border-color: var(--green); }
+    .btn.red { background: var(--red); color: #fff; border-color: var(--red); }
+    .btn.blue { background: var(--blue); color: #051520; border-color: var(--blue); }
+    .btn.gold { background: var(--gold); color: #12151c; border-color: var(--gold); font-weight: 900; }
+    .btn.sm { padding: 0.32rem 0.55rem; min-height: 30px; font-size: 0.7rem; }
+
+    .container {
+      max-width: 1140px;
+      margin: 0.85rem auto;
+      padding: 0 0.75rem calc(2rem + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+    .card.span-all { grid-column: 1 / -1; }
+    .card h2 { font-size: 0.95rem; font-weight: 800; }
+    .card small { color: var(--muted); font-size: 0.75rem; line-height: 1.35; }
+
+    .trend-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
+    .trend-btn {
+      padding: 0.68rem 0.35rem;
+      min-height: 42px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .trend-btn.active.auto { border-color: var(--blue); color: var(--blue); background: rgba(56, 189, 248, 0.12); }
+    .trend-btn.active.up { border-color: var(--green); color: var(--green); background: rgba(22, 199, 132, 0.14); }
+    .trend-btn.active.down { border-color: var(--red); color: #ff8a90; background: rgba(234, 57, 67, 0.16); }
+
+    .field { display: flex; flex-direction: column; gap: 0.28rem; min-width: 0; }
+    .field label { font-size: 0.74rem; color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; gap: 0.5rem; }
+    .field input[type="range"] { width: 100%; accent-color: var(--green); min-height: 28px; }
+    .field input[type="number"],
+    .field input[type="text"],
+    .field input[type="datetime-local"],
+    .field select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 0.56rem 0.65rem;
+      font-size: 0.9rem;
+      outline: none;
+      min-height: 40px;
+    }
+
+    .pulse-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .bonox-grid { display: grid; grid-template-columns: 1.2fr 1.2fr 0.8fr; gap: 0.5rem; }
+
+    .status-line {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.6rem 0.72rem;
+      font-size: 0.76rem;
+      color: var(--green);
+      word-break: break-word;
+    }
+
+    .scroll-box {
+      max-height: 270px;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 8px;
+      border: 1px solid rgba(43, 52, 70, 0.5);
+      background: var(--bg);
+    }
+    table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 0.73rem; }
+    th, td { text-align: left; padding: 0.48rem 0.42rem; border-bottom: 1px solid rgba(43, 52, 70, 0.55); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 700; position: sticky; top: 0; background: #131822; z-index: 2; }
+    .act-group { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+
+    .ledger-tabs { display: flex; gap: 0.38rem; flex-wrap: wrap; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      padding: 0.55rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: min(1040px, 100%);
+      max-height: 93dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .picker-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.55rem 0.65rem;
+    }
+    .picker-bar label { font-size: 0.74rem; font-weight: 800; color: var(--muted); }
+    .picker-bar select {
+      flex: 1;
+      min-width: 190px;
+      background: var(--panel);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 0.48rem 0.6rem;
+      font-size: 0.82rem;
+      outline: none;
+    }
+    .pill-online {
+      font-size: 0.7rem; font-weight: 800; padding: 0.24rem 0.58rem; border-radius: 999px;
+      border: 1px solid rgba(22, 199, 132, 0.45); color: var(--green); background: rgba(22, 199, 132, 0.12);
+    }
+    .pill-offline {
+      font-size: 0.7rem; font-weight: 800; padding: 0.24rem 0.58rem; border-radius: 999px;
+      border: 1px solid rgba(142, 153, 173, 0.35); color: var(--muted); background: rgba(142, 153, 173, 0.1);
+    }
+    .chart-card {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+      padding: 0.65rem; display: flex; flex-direction: column; gap: 0.45rem;
+    }
+    .chart-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 0.45rem; flex-wrap: wrap; font-size: 0.75rem;
+    }
+    canvas#userLiveChartCanvas {
+      width: 100%; height: 210px; display: block; background: #10141d;
+      border-radius: 8px; border: 1px solid rgba(43, 52, 70, 0.7); will-change: contents;
+    }
+    .live-grid { display: grid; grid-template-columns: 1.05fr 1.45fr; gap: 0.75rem; }
+    .subbox {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+      padding: 0.65rem; display: flex; flex-direction: column; gap: 0.55rem; min-width: 0;
+    }
+    .filter-row { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+    .filter-btn {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--line);
+      border-radius: 6px; padding: 0.3rem 0.55rem; font-size: 0.7rem; font-weight: 700; cursor: pointer;
+    }
+    .filter-btn.active { color: var(--green); border-color: var(--green); }
+    .user-focus {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+      padding: 0.6rem; font-size: 0.76rem; display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 0.45rem;
+    }
+    .buy-txt { color: var(--green); font-weight: 800; }
+    .sell-txt { color: var(--red); font-weight: 800; }
+    .close-txt { color: var(--blue); font-weight: 800; }
+    .row-pick { cursor: pointer; }
+    .row-pick:hover { background: rgba(56, 189, 248, 0.08); }
+    .row-pick.selected { background: rgba(22, 199, 132, 0.12); }
+    .check-row { display: flex; gap: 0.75rem; flex-wrap: wrap; font-size: 0.76rem; color: var(--muted); }
+    .check-row label { display: flex; align-items: center; gap: 0.35rem; cursor: pointer; min-height: 32px; }
+
+    @media (max-width: 820px) {
+      .live-grid { grid-template-columns: 1fr; }
+      .bonox-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .topbar { padding: 0.5rem 0.6rem; }
+      .top-actions { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); }
+      .top-actions .btn:first-child { grid-column: 1 / -1; }
+      .container { grid-template-columns: 1fr; gap: 0.7rem; padding: 0 0.55rem calc(2rem + env(safe-area-inset-bottom)); }
+      .pulse-row { grid-template-columns: 1fr; }
+      canvas#userLiveChartCanvas { height: 175px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span><span>MitadPay · Admin Inversión</span></div>
+    <div class="top-actions">
+      <button id="openLiveUsersBtn" class="btn blue" type="button">Ver usuario en live</button>
+      <a class="btn" href="inversion_5.html">Abrir Gráfico</a>
+      <button id="resetBtn" class="btn" type="button">Restaurar defecto</button>
+      <button id="saveBtn" class="btn green" type="button">Guardar cambios</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <div>
+        <h2>Dirección del mercado</h2>
+        <small>Controla si el gráfico tiende a subir, bajar o moverse automático (Supabase).</small>
+      </div>
+      <div class="trend-grid">
+        <button class="trend-btn auto" data-trend="auto" type="button">AUTO</button>
+        <button class="trend-btn up" data-trend="up" type="button">▲ SUBE</button>
+        <button class="trend-btn down" data-trend="down" type="button">▼ BAJA</button>
+      </div>
+
+      <div class="field">
+        <label><span>Fuerza de tendencia</span><span id="biasVal" class="mono">0.65</span></label>
+        <input id="biasInput" type="range" min="0.1" max="1.0" step="0.05" value="0.65" />
+      </div>
+
+      <div class="pulse-row">
+        <button id="spikeUpBtn" class="btn green" type="button">Impulso +SUBE</button>
+        <button id="spikeDownBtn" class="btn red" type="button">Impulso -BAJA</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div>
+        <h2>Velocidad y volatilidad</h2>
+        <small>Ajusta qué tan rápido avanza el gráfico y el tamaño de cada salto.</small>
+      </div>
+
+      <div class="field">
+        <label><span>Intervalo de tick (ms · menor = más rápido)</span><span id="stepMsVal" class="mono">220ms</span></label>
+        <input id="stepMsInput" type="range" min="60" max="800" step="20" value="220" />
+      </div>
+
+      <div class="field">
+        <label><span>Multiplicador de salto</span><span id="volVal" class="mono">1.0x</span></label>
+        <input id="volInput" type="range" min="0.3" max="3.5" step="0.1" value="1.0" />
+      </div>
+
+      <div class="field">
+        <label for="maxLevInput">Apalancamiento máximo permitido</label>
+        <select id="maxLevInput" class="mono">
+          <option value="3">x3</option>
+          <option value="5">x5</option>
+          <option value="10" selected>x10</option>
+          <option value="20">x20</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card">
+      <div>
+        <h2>Ranking, retiros y reinicio</h2>
+        <small>Intervalo del Top, bloqueo y cuándo se reinicia la inversión.</small>
+      </div>
+
+      <div class="field">
+        <label for="topSecInput">Actualización Top (segundos)</label>
+        <input id="topSecInput" class="mono" type="number" min="3" max="60" value="10" />
+      </div>
+
+      <div class="field">
+        <label for="lockTradingInput">Estado de operaciones</label>
+        <select id="lockTradingInput" class="mono">
+          <option value="false" selected>Abierto (usuarios pueden operar)</option>
+          <option value="true">Bloqueado (solo lectura)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="resetAtInput">Reinicio programado de inversión</label>
+        <input id="resetAtInput" class="mono" type="datetime-local" />
+      </div>
+
+      <div class="check-row">
+        <label><input id="resetClearPosCheck" type="checkbox" checked /> Cerrar posiciones</label>
+        <label><input id="resetPricesCheck" type="checkbox" checked /> Reiniciar precios</label>
+      </div>
+
+      <div class="pulse-row">
+        <button id="scheduleResetBtn" class="btn blue" type="button">Programar reinicio</button>
+        <button id="resetNowBtn" class="btn red" type="button">Reiniciar ahora</button>
+      </div>
+
+      <div id="statusBox" class="status-line mono">Listo para sincronizar con Supabase.</div>
+    </section>
+
+    <section class="card span-all">
+      <div>
+        <h2>Enviar BONOX (Bono Dorado · Supabase)</h2>
+        <small>Envía saldo BX por correo o sesión (<code>USR-...</code>). Si dejas ambos vacíos, se aplica al usuario seleccionado en Live.</small>
+      </div>
+      <div class="bonox-grid">
+        <div class="field">
+          <label for="bonoxEmailInput">Correo del usuario (opcional)</label>
+          <input id="bonoxEmailInput" type="text" placeholder="cliente@correo.com" />
+        </div>
+        <div class="field">
+          <label for="bonoxSessionInput">Session ID (opcional)</label>
+          <input id="bonoxSessionInput" class="mono" type="text" placeholder="USR-XXXXXX" />
+        </div>
+        <div class="field">
+          <label for="bonoxAmountInput">Monto BX ($)</label>
+          <input id="bonoxAmountInput" class="mono" type="number" min="1" step="1" value="20" />
+        </div>
+      </div>
+      <div class="check-row">
+        <label><input id="bonoxAutoGoldCheck" type="checkbox" checked /> Activar modo dorado automáticamente</label>
+      </div>
+      <div class="pulse-row">
+        <button id="sendBonoxBtn" class="btn gold" type="button">🎁 Enviar BONOX a Supabase</button>
+        <button id="fillSelectedBonoxBtn" class="btn" type="button">Usar usuario seleccionado</button>
+      </div>
+    </section>
+
+    <section class="card span-all">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+        <div>
+          <h2>Aprobación de retiros, depósitos y beneficios · Wallet Nova</h2>
+          <small>Aprueba o rechaza solicitudes en <code>withdrawal_approvals</code>, revisa <code>investment_withdrawals</code>, <code>payment_codes</code> y <code>welcome_benefits</code>.</small>
+        </div>
+        <div class="ledger-tabs">
+          <button id="tabLedgerApprovals" class="btn green" type="button">Por aprobar</button>
+          <button id="tabLedgerWithdrawals" class="btn blue" type="button">Retiros</button>
+          <button id="tabLedgerDeposits" class="btn" type="button">Depósitos</button>
+          <button id="tabLedgerBenefits" class="btn" type="button">Beneficios</button>
+          <button id="refreshLedgerBtn" class="btn" type="button">Actualizar</button>
+        </div>
+      </div>
+      <div class="scroll-box">
+        <table class="mono">
+          <thead id="ledgerHead">
+            <tr>
+              <th>CÓDIGO</th>
+              <th>USUARIO</th>
+              <th>CUENTA NOVA</th>
+              <th>MONTO</th>
+              <th>ESTADO</th>
+              <th>ACCIÓN</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody">
+            <tr><td colspan="6" style="color:var(--muted);">Cargando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="liveUsersModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <strong style="font-size:0.96rem;">Usuarios en live · Trading en tiempo real (Supabase)</strong>
+          <div id="liveSummaryText" class="mono" style="font-size:0.72rem;color:var(--muted);">Conectados: 0 · Reinicio: Sin programar</div>
+        </div>
+        <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;">
+          <button id="modalResetNowBtn" class="btn red" type="button">Reiniciar ahora</button>
+          <button id="closeLiveUsersModal" class="btn" type="button">Cerrar</button>
+        </div>
+      </div>
+
+      <div class="picker-bar">
+        <label for="liveUserSelect">ELEGIR USUARIO:</label>
+        <select id="liveUserSelect" class="mono">
+          <option value="">Cargando usuarios…</option>
+        </select>
+        <span id="focusOnlineBadge" class="pill-offline mono">OFFLINE</span>
+      </div>
+
+      <div id="selectedUserBox" class="user-focus mono">
+        <div><span style="color:var(--muted);">Usuario:</span> <strong id="focusUser">—</strong></div>
+        <div><span style="color:var(--muted);">Activo:</span> <strong id="focusAsset">—</strong></div>
+        <div><span style="color:var(--muted);">Precio:</span> <strong id="focusPrice">—</strong></div>
+        <div><span style="color:var(--muted);">Saldo:</span> <strong id="focusBalance">$0.00</strong></div>
+        <div><span style="color:var(--muted);">Posiciones:</span> <strong id="focusPos">0</strong></div>
+        <div><span style="color:var(--muted);">P&amp;L:</span> <strong id="focusPnl">$0.00</strong></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-head mono">
+          <span>Gráfico en línea del usuario (fluido · persiste tras recargar)</span>
+          <span id="chartUserMeta" style="color:var(--blue);">Sin serie aún</span>
+        </div>
+        <canvas id="userLiveChartCanvas"></canvas>
+      </div>
+
+      <div class="live-grid">
+        <div class="subbox">
+          <strong style="font-size:0.84rem;">Usuarios conectados (clic para elegir)</strong>
+          <div class="scroll-box">
+            <table class="mono" style="min-width:360px;">
+              <thead>
+                <tr>
+                  <th>USUARIO</th>
+                  <th>ACTIVO</th>
+                  <th>ESTADO</th>
+                  <th>P&amp;L</th>
+                </tr>
+              </thead>
+              <tbody id="presenceBody">
+                <tr><td colspan="4" style="color:var(--muted);">Esperando usuarios…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="subbox">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;flex-wrap:wrap;">
+            <strong style="font-size:0.84rem;">Quién compró y vendió</strong>
+            <div class="filter-row">
+              <button class="filter-btn active" data-filter="ALL" type="button">Todos</button>
+              <button class="filter-btn" data-filter="COMPRÓ" type="button">Compró</button>
+              <button class="filter-btn" data-filter="VENDIÓ" type="button">Vendió</button>
+              <button class="filter-btn" data-filter="CERRÓ" type="button">Cerró</button>
+            </div>
+          </div>
+          <div class="scroll-box">
+            <table class="mono" style="min-width:460px;">
+              <thead>
+                <tr>
+                  <th>USUARIO</th>
+                  <th>ACCIÓN</th>
+                  <th>MONTO</th>
+                  <th>PRECIO</th>
+                  <th>P&amp;L</th>
+                  <th>HORA</th>
+                </tr>
+              </thead>
+              <tbody id="activityBody">
+                <tr><td colspan="6" style="color:var(--muted);">Sin movimientos aún.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_KEY = 'mitadpay_admin_market_v1';
+    const SELECTED_USER_KEY = 'mitadpay_admin_selected_session_v1';
+    const PRESENCE_WINDOW_MS = 180000;
+    const DEFAULT_CFG = {
+      trend: 'auto', bias: 0.65, stepMs: 220, volatility: 1.0, maxLeverage: 10,
+      topIntervalSec: 10, lockTrading: false, pulse: null, resetAt: null,
+      resetNonce: 0, resetClearPositions: true, resetPrices: true
+    };
+
+    const SUPABASE_URL = 'https://knirmqyfcvobehjaoqjd.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_J8O2Be_Tvcj91QeAObeIHw_ksgCtTQs';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAAQ4f1wD8W3WOoZANRO5KvOJW2gfP_wwE",
+      authDomain: "bancomovil-421ff.firebaseapp.com",
+      projectId: "bancomovil-421ff",
+      storageBucket: "bancomovil-421ff.firebasestorage.app",
+      messagingSenderId: "280973267975",
+      appId: "1:280973267975:web:e900962c3c1144bee346a2",
+      measurementId: "G-7VEGD2F3R9"
+    };
+    const novaAdminApp = firebase.apps.find((a) => a.name === 'nova_admin_ledger_app')
+      || firebase.initializeApp(firebaseConfig, 'nova_admin_ledger_app');
+    const novaDb = novaAdminApp.firestore();
+
+    const $ = (id) => document.getElementById(id);
+    let cfg = { ...DEFAULT_CFG };
+    let presenceRows = [], activityRows = [], activityFilter = 'ALL';
+    let selectedSessionId = localStorage.getItem(SELECTED_USER_KEY) || '';
+    let ledgerMode = 'approvals';
+    let lastPresenceSig = '', lastActivitySig = '', isLoadingLive = false;
+
+    const chartAnimState = {
+      sessionId: '', points: [], displayPrice: 0, targetPrice: 0,
+      asset: 'LIVE', label: '', canvasW: 0, canvasH: 0, canvasDpr: 1
+    };
+
+    function reportSupabaseError(context, err) {
+      console.error(`[Supabase:${context}]`, err);
+      $('statusBox').style.color = 'var(--red)';
+      $('statusBox').textContent = `Error Supabase (${context}): ${err?.message || err}`;
+    }
+
+    function toDatetimeLocal(ms) {
+      if (!ms) return '';
+      const d = new Date(Number(ms));
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function normalizeCfgFromDb(row) {
+      if (!row) return {};
+      return {
+        trend: row.trend ?? cfg.trend, bias: row.bias ?? cfg.bias,
+        stepMs: row.step_ms ?? row.stepMs ?? cfg.stepMs, volatility: row.volatility ?? cfg.volatility,
+        maxLeverage: row.max_leverage ?? row.maxLeverage ?? cfg.maxLeverage,
+        topIntervalSec: row.top_interval_sec ?? row.topIntervalSec ?? cfg.topIntervalSec,
+        lockTrading: row.lock_trading ?? row.lockTrading ?? cfg.lockTrading,
+        pulse: row.pulse ?? cfg.pulse, resetAt: row.reset_at ?? row.resetAt ?? null,
+        resetNonce: row.reset_nonce ?? row.resetNonce ?? 0,
+        resetClearPositions: row.reset_clear_positions ?? row.resetClearPositions ?? true,
+        resetPrices: row.reset_prices ?? row.resetPrices ?? true
+      };
+    }
+
+    function loadCfg() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(ADMIN_KEY) || 'null');
+        if (raw && typeof raw === 'object') cfg = { ...DEFAULT_CFG, ...raw };
+      } catch {}
+      applyToUI();
+    }
+
+    function applyToUI() {
+      document.querySelectorAll('.trend-btn').forEach((b) => b.classList.toggle('active', b.dataset.trend === cfg.trend));
+      $('biasInput').value = cfg.bias; $('biasVal').textContent = Number(cfg.bias).toFixed(2);
+      $('stepMsInput').value = cfg.stepMs; $('stepMsVal').textContent = cfg.stepMs + 'ms';
+      $('volInput').value = cfg.volatility; $('volVal').textContent = Number(cfg.volatility).toFixed(1) + 'x';
+      $('maxLevInput').value = String(cfg.maxLeverage);
+      $('topSecInput').value = String(cfg.topIntervalSec);
+      $('lockTradingInput').value = String(Boolean(cfg.lockTrading));
+      $('resetAtInput').value = toDatetimeLocal(cfg.resetAt);
+      $('resetClearPosCheck').checked = cfg.resetClearPositions !== false;
+      $('resetPricesCheck').checked = cfg.resetPrices !== false;
+      updateLiveSummary();
+    }
+
+    const isRowOnline = (row) => Number(row?.last_seen_ms || 0) >= (Date.now() - PRESENCE_WINDOW_MS);
+
+    function updateLiveSummary() {
+      const activeCount = presenceRows.filter(isRowOnline).length;
+      const resetAt = Number(cfg.resetAt || 0);
+      let resetText = 'Sin programar';
+      if (resetAt > Date.now()) {
+        const sec = Math.ceil((resetAt - Date.now()) / 1000);
+        resetText = `${Math.floor(sec / 60)}m ${String(sec % 60).padStart(2, '0')}s`;
+      }
+      $('liveSummaryText').textContent = `Conectados: ${activeCount} · Reinicio: ${resetText}`;
+    }
+
+    function extractHistory(row) {
+      if (!row) return [];
+      const raw = row.price_history;
+      let arr = [];
+      if (Array.isArray(raw)) arr = raw;
+      else if (typeof raw === 'string') { try { const p = JSON.parse(raw); if (Array.isArray(p)) arr = p; } catch {} }
+      const clean = arr.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0);
+      if (clean.length) return clean;
+      const cur = Number(row.current_price || 0);
+      return cur > 0 ? [cur] : [];
+    }
+
+    function syncChartTargetFromRow(row) {
+      if (!row) { chartAnimState.sessionId = ''; chartAnimState.points = []; chartAnimState.displayPrice = 0; chartAnimState.targetPrice = 0; return; }
+      const id = row.session_id || row.id, pts = extractHistory(row), cur = Number(row.current_price || pts[pts.length - 1] || 0);
+      const changedUser = chartAnimState.sessionId !== id;
+      chartAnimState.sessionId = id; chartAnimState.asset = row.asset || 'LIVE'; chartAnimState.label = row.email || id;
+      if (pts.length) chartAnimState.points = pts.slice(-80);
+      else if (cur > 0 && !chartAnimState.points.length) chartAnimState.points = [cur];
+      if (cur > 0) { chartAnimState.targetPrice = cur; if (changedUser || !chartAnimState.displayPrice) chartAnimState.displayPrice = cur; }
+    }
+
+    function renderUserChartFrame() {
+      const canvas = $('userLiveChartCanvas');
+      if (!canvas || !$('liveUsersModal').classList.contains('open')) { requestAnimationFrame(renderUserChartFrame); return; }
+      const rect = canvas.getBoundingClientRect(), w = Math.max(240, Math.floor(rect.width || 600)), h = Math.max(150, Math.floor(rect.height || 210));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (w !== chartAnimState.canvasW || h !== chartAnimState.canvasH || dpr !== chartAnimState.canvasDpr) {
+        chartAnimState.canvasW = w; chartAnimState.canvasH = h; chartAnimState.canvasDpr = dpr; canvas.width = w * dpr; canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      const pts = chartAnimState.points;
+      if (!pts.length) {
+        $('chartUserMeta').textContent = 'Sin serie aún'; ctx.fillStyle = '#8e99ad'; ctx.font = '12px ui-monospace, monospace';
+        ctx.fillText('Esperando historial de precios del usuario en Supabase…', 16, h / 2); requestAnimationFrame(renderUserChartFrame); return;
+      }
+      if (chartAnimState.targetPrice > 0) chartAnimState.displayPrice += (chartAnimState.targetPrice - chartAnimState.displayPrice) * 0.16;
+      const liveVal = chartAnimState.displayPrice || pts[pts.length - 1], decimals = chartAnimState.asset === 'LIVE' ? 8 : 5;
+      const minV = Math.min(...pts, liveVal), maxV = Math.max(...pts, liveVal), span = Math.max(maxV - minV, maxV * 0.0005 || 1e-6);
+      const padL = 12, padR = 96, padT = 16, padB = 20, plotW = w - padL - padR, plotH = h - padT - padB;
+      ctx.strokeStyle = 'rgba(142,153,173,0.15)'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) { const y = padT + (plotH * i) / 3; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); }
+      const toX = (i) => padL + (pts.length === 1 ? plotW : (i / (pts.length - 1)) * plotW);
+      const toY = (v) => padT + plotH - ((v - minV) / span) * plotH;
+      ctx.beginPath(); pts.forEach((v, i) => { const x = toX(i), y = toY(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      const lastX = toX(pts.length - 1), lastY = toY(liveVal);
+      ctx.lineTo(lastX, lastY); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.lineTo(lastX, h - padB); ctx.lineTo(toX(0), h - padB); ctx.closePath();
+      const grad = ctx.createLinearGradient(0, padT, 0, h - padB); grad.addColorStop(0, 'rgba(56, 189, 248, 0.22)'); grad.addColorStop(1, 'rgba(56, 189, 248, 0.01)');
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.fillStyle = '#16c784'; ctx.beginPath(); ctx.arc(lastX, lastY, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#eef2f7'; ctx.font = 'bold 10px ui-monospace, monospace'; ctx.fillText(liveVal.toFixed(decimals), w - padR + 8, lastY + 4);
+      $('chartUserMeta').textContent = `${chartAnimState.label} · ${chartAnimState.asset} · ${pts.length} ticks`;
+      requestAnimationFrame(renderUserChartFrame);
+    }
+
+    async function saveCfg(extra = {}) {
+      cfg.bias = Number($('biasInput').value || 0.65); cfg.stepMs = Number($('stepMsInput').value || 220);
+      cfg.volatility = Number($('volInput').value || 1.0); cfg.maxLeverage = Number($('maxLevInput').value || 10);
+      cfg.topIntervalSec = Math.max(3, Math.min(60, Number($('topSecInput').value || 10)));
+      cfg.lockTrading = $('lockTradingInput').value === 'true';
+      cfg.resetClearPositions = $('resetClearPosCheck').checked; cfg.resetPrices = $('resetPricesCheck').checked;
+      cfg.updatedAt = Date.now();
+      if (extra.pulseDir) cfg.pulse = { dir: extra.pulseDir, at: Date.now() };
+      if (extra.resetNow) { cfg.resetNonce = Number(cfg.resetNonce || 0) + 1; cfg.resetAt = null; }
+      localStorage.setItem(ADMIN_KEY, JSON.stringify(cfg));
+      $('statusBox').style.color = 'var(--green)';
+      $('statusBox').textContent = `Guardado en Supabase (${cfg.trend.toUpperCase()} · ${cfg.stepMs}ms · ${cfg.volatility}x).`;
+      updateLiveSummary();
+      const { error } = await supabaseClient.from('market_controls').upsert({
+        id: 'live_config', trend: cfg.trend, bias: cfg.bias, step_ms: cfg.stepMs, volatility: cfg.volatility,
+        max_leverage: cfg.maxLeverage, top_interval_sec: cfg.topIntervalSec, lock_trading: cfg.lockTrading,
+        pulse: cfg.pulse, reset_at: cfg.resetAt, reset_nonce: cfg.resetNonce,
+        reset_clear_positions: cfg.resetClearPositions, reset_prices: cfg.resetPrices, updated_at: new Date().toISOString()
+      }, { onConflict: 'id' });
+      if (error) reportSupabaseError('market_controls', error);
+    }
+
+    $('fillSelectedBonoxBtn').addEventListener('click', () => {
+      const row = presenceRows.find((r) => (r.session_id || r.id) === selectedSessionId) || presenceRows[0];
+      if (!row) {
+        $('statusBox').style.color = 'var(--gold)';
+        $('statusBox').textContent = 'No hay usuario seleccionado en Live.';
+        return;
+      }
+      if (row.email && row.email !== 'Invitado') $('bonoxEmailInput').value = row.email;
+      $('bonoxSessionInput').value = row.session_id || row.id || '';
+      $('statusBox').style.color = 'var(--blue)';
+      $('statusBox').textContent = `Cargado: ${row.email || row.session_id}`;
+    });
+
+    $('sendBonoxBtn').addEventListener('click', async () => {
+      let email = String($('bonoxEmailInput').value || '').trim().toLowerCase();
+      let sessionId = String($('bonoxSessionInput').value || '').trim().toUpperCase();
+      const bxAmount = Math.max(0, Number($('bonoxAmountInput').value || 0));
+      const autoGold = $('bonoxAutoGoldCheck').checked;
+
+      if (!email && !sessionId) {
+        const row = presenceRows.find((r) => (r.session_id || r.id) === selectedSessionId) || presenceRows[0];
+        if (row) {
+          if (row.email && row.email !== 'Invitado') email = String(row.email).trim().toLowerCase();
+          sessionId = String(row.session_id || row.id || '').trim().toUpperCase();
+        }
+      }
+
+      if (!email && !sessionId) {
+        $('statusBox').style.color = 'var(--red)';
+        $('statusBox').textContent = 'Indica un correo o Session ID para enviar BONOX.';
+        return;
+      }
+      if (bxAmount <= 0) {
+        $('statusBox').style.color = 'var(--red)';
+        $('statusBox').textContent = 'El monto BX debe ser mayor a 0.';
+        return;
+      }
+
+      const grantId = 'BONOX-' + Date.now();
+      const { error } = await supabaseClient.from('bonox_grants').insert({
+        id: grantId,
+        email: email || null,
+        session_id: sessionId || null,
+        bx_amount: bxAmount,
+        auto_gold: autoGold,
+        status: 'pending',
+        created_at: new Date().toISOString()
+      });
+
+      if (error) return reportSupabaseError('bonox_grants', error);
+      $('statusBox').style.color = 'var(--gold)';
+      $('statusBox').textContent = `🎁 BONOX enviado (${grantId}) · BX:${bxAmount}$ a ${email || sessionId}.`;
+    });
+
+    function renderUserSelector(list) {
+      const sel = $('liveUserSelect');
+      if (!list.length) { sel.innerHTML = '<option value="">Sin usuarios conectados</option>'; return; }
+      const optionsHtml = list.map((r) => {
+        const id = r.session_id || r.id, onlineTag = isRowOnline(r) ? 'ONLINE' : 'OFFLINE';
+        return `<option value="${id}">${r.email || id} (${r.asset || 'LIVE'} · ${onlineTag})</option>`;
+      }).join('');
+      if (sel.innerHTML !== optionsHtml) sel.innerHTML = optionsHtml;
+      if (selectedSessionId && list.some((r) => (r.session_id || r.id) === selectedSessionId)) sel.value = selectedSessionId;
+    }
+
+    function renderFocusUser() {
+      const row = presenceRows.find((r) => (r.session_id || r.id) === selectedSessionId) || presenceRows[0];
+      if (!row) {
+        $('focusUser').textContent = '—'; $('focusAsset').textContent = '—'; $('focusPrice').textContent = '—';
+        $('focusBalance').textContent = '$0.00'; $('focusPos').textContent = '0'; $('focusPnl').textContent = '$0.00';
+        $('focusOnlineBadge').className = 'pill-offline mono'; $('focusOnlineBadge').textContent = 'OFFLINE';
+        syncChartTargetFromRow(null); return;
+      }
+      const online = isRowOnline(row);
+      $('focusOnlineBadge').className = online ? 'pill-online mono' : 'pill-offline mono';
+      $('focusOnlineBadge').textContent = online ? 'ONLINE' : 'OFFLINE';
+      const decimals = row.asset === 'LIVE' ? 8 : 5, pnl = Number(row.pnl || 0), curPrice = Number(row.current_price || 0);
+      $('focusUser').textContent = row.email || row.session_id || row.id; $('focusAsset').textContent = row.asset || 'LIVE';
+      $('focusPrice').textContent = curPrice > 0 ? curPrice.toFixed(decimals) : '—';
+      $('focusBalance').textContent = '$' + Number(row.balance || 0).toFixed(2); $('focusPos').textContent = String(row.open_positions || 0);
+      $('focusPnl').textContent = (pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toFixed(2);
+      $('focusPnl').style.color = pnl >= 0 ? 'var(--green)' : 'var(--red)';
+      syncChartTargetFromRow(row);
+    }
+
+    function renderPresence() {
+      const active = presenceRows.filter(isRowOnline), list = active.length ? active : presenceRows;
+      updateLiveSummary(); renderUserSelector(list);
+      if (!list.length) { $('presenceBody').innerHTML = '<tr><td colspan="4" style="color:var(--muted);">Sin usuarios registrados.</td></tr>'; renderFocusUser(); return; }
+      if (!selectedSessionId || !list.some((r) => (r.session_id || r.id) === selectedSessionId)) {
+        selectedSessionId = list[0].session_id || list[0].id; localStorage.setItem(SELECTED_USER_KEY, selectedSessionId); $('liveUserSelect').value = selectedSessionId;
+      }
+      const sig = list.map((r) => `${r.session_id || r.id}|${r.asset}|${isRowOnline(r)}|${r.pnl}|${r.current_price}|${selectedSessionId}`).join(';');
+      if (sig !== lastPresenceSig) {
+        lastPresenceSig = sig;
+        $('presenceBody').innerHTML = list.map((r) => {
+          const id = r.session_id || r.id, pnl = Number(r.pnl || 0), online = isRowOnline(r);
+          return `<tr class="${id === selectedSessionId ? 'row-pick selected' : 'row-pick'}" data-session-id="${id}"><td>${r.email || id}</td><td>${r.asset || 'LIVE'}</td><td style="color:${online ? 'var(--green)' : 'var(--muted)'};">${online ? 'ONLINE' : 'OFFLINE'}</td><td style="color:${pnl >= 0 ? 'var(--green)' : 'var(--red)'};">${pnl >= 0 ? '+$' : '-$'}${Math.abs(pnl).toFixed(2)}</td></tr>`;
+        }).join('');
+      }
+      renderFocusUser();
+    }
+
+    function formatActivityPnl(row) {
+      if (row.pnl === null || row.pnl === undefined || row.pnl === '') {
+        return (String(row.action || '').includes('COMPRÓ') || String(row.action || '').includes('VENDIÓ'))
+          ? '<span style="color:var(--muted);">Abierta</span>' : '<span style="color:var(--muted);">—</span>';
+      }
+      const pnl = Number(row.pnl);
+      if (!Number.isFinite(pnl)) return '<span style="color:var(--muted);">—</span>';
+      return `<span class="${pnl >= 0 ? 'buy-txt' : 'sell-txt'}">${pnl >= 0 ? '+$' : '-$'}${Math.abs(pnl).toFixed(2)}</span>`;
+    }
+
+    function renderActivity() {
+      const list = activityFilter === 'ALL' ? activityRows : activityRows.filter((r) => String(r.action || '').includes(activityFilter));
+      const slice = list.slice(0, 50);
+      const sig = activityFilter + '|' + slice.map((r) => `${r.id || ''}|${r.created_at_ms}|${r.action}|${r.pnl}`).join(';');
+      if (sig === lastActivitySig) return;
+      lastActivitySig = sig;
+      if (!slice.length) { $('activityBody').innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Sin movimientos para este filtro.</td></tr>'; return; }
+      $('activityBody').innerHTML = slice.map((r) => {
+        const act = String(r.action || ''), cls = act.includes('COMPRÓ') ? 'buy-txt' : (act.includes('VENDIÓ') ? 'sell-txt' : 'close-txt');
+        const t = r.created_at_ms ? new Date(Number(r.created_at_ms)).toLocaleTimeString('es-EC') : '—';
+        return `<tr><td>${r.user_label || r.user || r.session_id || 'Usuario'}</td><td class="${cls}">${act}</td><td>$${Number(r.amount || 0).toFixed(2)}</td><td>${Number(r.price || 0).toFixed(5)}</td><td>${formatActivityPnl(r)}</td><td>${t}</td></tr>`;
+      }).join('');
+    }
+
+    async function loadSupabaseLiveData() {
+      if (isLoadingLive) return;
+      isLoadingLive = true;
+      try {
+        const [ctrlRes, presRes, actRes] = await Promise.all([
+          supabaseClient.from('market_controls').select('*').eq('id', 'live_config').maybeSingle(),
+          supabaseClient.from('market_presence').select('*'),
+          supabaseClient.from('market_live_activity').select('*').order('created_at_ms', { ascending: false }).limit(80)
+        ]);
+        if (ctrlRes.error) reportSupabaseError('market_controls', ctrlRes.error); else if (ctrlRes.data) { cfg = { ...cfg, ...normalizeCfgFromDb(ctrlRes.data) }; applyToUI(); }
+        if (presRes.error) reportSupabaseError('market_presence', presRes.error); else { presenceRows = (presRes.data || []).sort((a, b) => Number(b.last_seen_ms || 0) - Number(a.last_seen_ms || 0)); renderPresence(); }
+        if (actRes.error) reportSupabaseError('market_live_activity', actRes.error); else { activityRows = actRes.data || []; renderActivity(); }
+      } finally { isLoadingLive = false; }
+    }
+
+    supabaseClient.channel('admin_live_sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'market_controls' }, (p) => { if (p.new?.id === 'live_config') { cfg = { ...cfg, ...normalizeCfgFromDb(p.new) }; applyToUI(); } })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'market_presence' }, (p) => {
+        const row = p.new; if (!row) return;
+        const id = row.session_id || row.id, idx = presenceRows.findIndex((r) => (r.session_id || r.id) === id);
+        if (idx >= 0) presenceRows[idx] = { ...presenceRows[idx], ...row }; else presenceRows.unshift(row);
+        presenceRows.sort((a, b) => Number(b.last_seen_ms || 0) - Number(a.last_seen_ms || 0)); renderPresence();
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'market_live_activity' }, (p) => { if (p.new) { activityRows = [p.new, ...activityRows].slice(0, 80); renderActivity(); } })
+      .subscribe();
+
+    async function approveWithdrawal(docId) {
+      try {
+        const appRef = novaDb.collection('withdrawal_approvals').doc(docId);
+        const histRef = novaDb.collection('investment_withdrawals').doc(docId);
+        await novaDb.runTransaction(async (tx) => {
+          const snap = await tx.get(appRef);
+          if (!snap.exists) throw new Error('Solicitud no encontrada');
+          const row = snap.data() || {};
+          if (row.status !== 'pending_approval') throw new Error('Ya fue procesada');
+          const amount = Number(row.amount || 0);
+          const walletDocId = row.target_wallet_doc_id;
+          const txCode = row.txCode || ('OO' + Date.now());
+          const movementItem = {
+            id: docId, txCode, type: 'in', amount, channel: 'wallet',
+            channelLabel: 'NovaWallet', title: 'Retiro Inversión MitadPay (Aprobado)',
+            merchant: 'MitadPay Inversión', senderUsername: row.supabase_email || 'MitadPay',
+            recipientAccountId: row.wallet_ref || '', status: 'completed',
+            source: 'admininversion.html', date: new Date().toLocaleString('es-EC')
+          };
+          if (walletDocId) {
+            const wRef = novaDb.collection('wallets').doc(walletDocId);
+            const wSnap = await tx.get(wRef);
+            if (wSnap.exists) {
+              const wData = wSnap.data() || {};
+              const nextBal = Number(((Number(wData.balance ?? wData.availableBalance ?? 0) || 0) + amount).toFixed(2));
+              const patch = { updated_at: firebase.firestore.FieldValue.serverTimestamp() };
+              if (wData.balance !== undefined || wData.availableBalance === undefined) patch.balance = nextBal;
+              if (wData.availableBalance !== undefined) patch.availableBalance = nextBal;
+              if (Array.isArray(wData.transactions)) patch.transactions = firebase.firestore.FieldValue.arrayUnion(movementItem);
+              if (Array.isArray(wData.movements)) patch.movements = firebase.firestore.FieldValue.arrayUnion(movementItem);
+              tx.update(wRef, patch);
+              tx.set(wRef.collection('transactions').doc(txCode), { ...movementItem, created_at: firebase.firestore.FieldValue.serverTimestamp() });
+            }
+          }
+          const donePatch = { status: 'approved', approved: true, approved_at: firebase.firestore.FieldValue.serverTimestamp() };
+          tx.update(appRef, donePatch);
+          tx.set(histRef, donePatch, { merge: true });
+        });
+        $('statusBox').style.color = 'var(--green)';
+        $('statusBox').textContent = `Retiro ${docId} aprobado y acreditado en Wallet Nova.`;
+        loadLedger();
+      } catch (err) {
+        $('statusBox').style.color = 'var(--red)';
+        $('statusBox').textContent = `Error al aprobar: ${err.message}`;
+      }
+    }
+
+    async function rejectWithdrawal(docId) {
+      try {
+        const appRef = novaDb.collection('withdrawal_approvals').doc(docId);
+        const histRef = novaDb.collection('investment_withdrawals').doc(docId);
+        await novaDb.runTransaction(async (tx) => {
+          const snap = await tx.get(appRef);
+          if (!snap.exists) throw new Error('Solicitud no encontrada');
+          const row = snap.data() || {};
+          if (row.status !== 'pending_approval') throw new Error('Ya fue procesada');
+          const amount = Number(row.amount || 0);
+          if (row.supabase_user_id && amount > 0) {
+            const wRef = novaDb.collection('wallets').doc(row.supabase_user_id);
+            const wSnap = await tx.get(wRef);
+            if (wSnap.exists) {
+              const cur = Number(wSnap.data()?.balance || 0);
+              tx.update(wRef, { balance: Number((cur + amount).toFixed(2)), updated_at: firebase.firestore.FieldValue.serverTimestamp() });
+            }
+          }
+          const rejPatch = { status: 'rejected', approved: false, rejected_at: firebase.firestore.FieldValue.serverTimestamp() };
+          tx.update(appRef, rejPatch);
+          tx.set(histRef, rejPatch, { merge: true });
+        });
+        $('statusBox').style.color = 'var(--gold)';
+        $('statusBox').textContent = `Retiro ${docId} rechazado.`;
+        loadLedger();
+      } catch (err) {
+        $('statusBox').style.color = 'var(--red)';
+        $('statusBox').textContent = `Error al rechazar: ${err.message}`;
+      }
+    }
+
+    async function loadApprovals() {
+      $('ledgerHead').innerHTML = '<tr><th>CÓDIGO</th><th>USUARIO</th><th>CUENTA NOVA</th><th>MONTO</th><th>ESTADO</th><th>ACCIÓN</th></tr>';
+      try {
+        const snap = await novaDb.collection('withdrawal_approvals').limit(40).get();
+        const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+        if (!rows.length) { $('ledgerBody').innerHTML = '<tr><td colspan="6" style="color:var(--muted);">Sin solicitudes de retiro.</td></tr>'; return; }
+        $('ledgerBody').innerHTML = rows.map((r) => {
+          const isPend = r.status === 'pending_approval';
+          const actions = isPend
+            ? `<div class="act-group"><button class="btn green sm" data-approve-id="${r.id}" type="button">Aprobar</button><button class="btn red sm" data-reject-id="${r.id}" type="button">Rechazar</button></div>`
+            : `<span style="color:var(--muted);">${r.status || '—'}</span>`;
+          return `<tr><td>${r.code || r.id}</td><td>${r.supabase_email || '—'}</td><td>${r.wallet_ref || '—'}</td><td style="color:var(--gold);">$${Number(r.amount || 0).toFixed(2)}</td><td>${r.status || '—'}</td><td>${actions}</td></tr>`;
+        }).join('');
+      } catch (err) { $('ledgerBody').innerHTML = `<tr><td colspan="6" style="color:var(--red);">Error: ${err.message}</td></tr>`; }
+    }
+
+    async function loadWithdrawals() {
+      $('ledgerHead').innerHTML = '<tr><th>CÓDIGO</th><th>FACTURA</th><th>CUENTA NOVA</th><th>MONTO</th><th>ESTADO</th></tr>';
+      try {
+        const snap = await novaDb.collection('investment_withdrawals').limit(30).get();
+        const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+        if (!rows.length) { $('ledgerBody').innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Sin retiros registrados.</td></tr>'; return; }
+        $('ledgerBody').innerHTML = rows.map((r) => `<tr><td>${r.code || r.id}</td><td>${r.txCode || '—'}</td><td>${r.wallet_ref || '—'}</td><td style="color:var(--green);">$${Number(r.amount || 0).toFixed(2)}</td><td>${r.status || 'pending'}</td></tr>`).join('');
+      } catch (err) { $('ledgerBody').innerHTML = `<tr><td colspan="5" style="color:var(--red);">Error: ${err.message}</td></tr>`; }
+    }
+
+    async function loadDeposits() {
+      $('ledgerHead').innerHTML = '<tr><th>CÓDIGO</th><th>FACTURA</th><th>CUENTA / USUARIO</th><th>MONTO</th><th>ESTADO</th></tr>';
+      try {
+        const snap = await novaDb.collection('payment_codes').limit(30).get();
+        const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.created_at?.toMillis?.() || 0) - (a.created_at?.toMillis?.() || 0));
+        if (!rows.length) { $('ledgerBody').innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Sin depósitos registrados.</td></tr>'; return; }
+        $('ledgerBody').innerHTML = rows.map((r) => {
+          const paid = r.paid === true || r.used_for_payment === true || r.claimed === true;
+          return `<tr><td>${r.code || r.id}</td><td>${r.invoice_code || r.txCode || '—'}</td><td>${r.claimed_by_email || r.supabase_email || '—'}</td><td style="color:var(--blue);">$${Number(r.amount ?? r.total_usd ?? 0).toFixed(2)}</td><td>${r.status || (paid ? 'paid' : 'pending')}</td></tr>`;
+        }).join('');
+      } catch (err) { $('ledgerBody').innerHTML = `<tr><td colspan="5" style="color:var(--red);">Error: ${err.message}</td></tr>`; }
+    }
+
+    async function loadBenefits() {
+      $('ledgerHead').innerHTML = '<tr><th>CORREO</th><th>PÁGINA</th><th>BONO USDT</th><th>OP. GRATIS</th><th>ESTADO</th></tr>';
+      try {
+        const snap = await novaDb.collection('welcome_benefits').limit(40).get();
+        const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.claimed_at?.toMillis?.() || 0) - (a.claimed_at?.toMillis?.() || 0));
+        if (!rows.length) { $('ledgerBody').innerHTML = '<tr><td colspan="5" style="color:var(--muted);">Sin correos registrados aún.</td></tr>'; return; }
+        $('ledgerBody').innerHTML = rows.map((r) => `<tr><td>${r.email || r.id}</td><td>${r.page || 'inversion.html'}</td><td style="color:var(--green);">${Number(r.bonus_usdt || 500).toFixed(0)} USDT</td><td style="color:var(--gold);">$${Number(r.free_trade_usd || 20).toFixed(0)}</td><td>${r.received_benefit ? 'RECIBIDO' : 'PENDIENTE'}</td></tr>`).join('');
+      } catch (err) { $('ledgerBody').innerHTML = `<tr><td colspan="5" style="color:var(--red);">Error: ${err.message}</td></tr>`; }
+    }
+
+    function setLedgerTabStyle(activeBtnId) {
+      for (const id of ['tabLedgerApprovals', 'tabLedgerWithdrawals', 'tabLedgerDeposits', 'tabLedgerBenefits']) {
+        $(id).className = id === activeBtnId ? 'btn green' : 'btn';
+      }
+    }
+
+    function loadLedger() {
+      if (ledgerMode === 'approvals') return loadApprovals();
+      if (ledgerMode === 'deposits') return loadDeposits();
+      if (ledgerMode === 'benefits') return loadBenefits();
+      return loadWithdrawals();
+    }
+
+    $('tabLedgerApprovals').addEventListener('click', () => { ledgerMode = 'approvals'; setLedgerTabStyle('tabLedgerApprovals'); loadApprovals(); });
+    $('tabLedgerWithdrawals').addEventListener('click', () => { ledgerMode = 'withdrawals'; setLedgerTabStyle('tabLedgerWithdrawals'); loadWithdrawals(); });
+    $('tabLedgerDeposits').addEventListener('click', () => { ledgerMode = 'deposits'; setLedgerTabStyle('tabLedgerDeposits'); loadDeposits(); });
+    $('tabLedgerBenefits').addEventListener('click', () => { ledgerMode = 'benefits'; setLedgerTabStyle('tabLedgerBenefits'); loadBenefits(); });
+    $('refreshLedgerBtn').addEventListener('click', loadLedger);
+
+    $('ledgerBody').addEventListener('click', (e) => {
+      const appBtn = e.target.closest('[data-approve-id]');
+      if (appBtn) return approveWithdrawal(appBtn.getAttribute('data-approve-id'));
+      const rejBtn = e.target.closest('[data-reject-id]');
+      if (rejBtn) return rejectWithdrawal(rejBtn.getAttribute('data-reject-id'));
+    });
+
+    $('openLiveUsersBtn').addEventListener('click', () => { $('liveUsersModal').classList.add('open'); loadSupabaseLiveData().then(() => renderFocusUser()); });
+    $('closeLiveUsersModal').addEventListener('click', () => $('liveUsersModal').classList.remove('open'));
+    $('liveUserSelect').addEventListener('change', (e) => { selectedSessionId = e.target.value; localStorage.setItem(SELECTED_USER_KEY, selectedSessionId); lastPresenceSig = ''; renderPresence(); });
+    $('presenceBody').addEventListener('click', (e) => {
+      const tr = e.target.closest('[data-session-id]'); if (!tr) return;
+      selectedSessionId = tr.getAttribute('data-session-id'); localStorage.setItem(SELECTED_USER_KEY, selectedSessionId); $('liveUserSelect').value = selectedSessionId; lastPresenceSig = ''; renderPresence();
+    });
+    document.querySelectorAll('.filter-btn').forEach((btn) => btn.addEventListener('click', () => {
+      activityFilter = btn.dataset.filter; document.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b === btn)); lastActivitySig = ''; renderActivity();
+    }));
+    document.querySelectorAll('.trend-btn').forEach((btn) => btn.addEventListener('click', () => { cfg.trend = btn.dataset.trend; applyToUI(); saveCfg(); }));
+    $('biasInput').addEventListener('input', () => { $('biasVal').textContent = Number($('biasInput').value).toFixed(2); });
+    $('stepMsInput').addEventListener('input', () => { $('stepMsVal').textContent = $('stepMsInput').value + 'ms'; });
+    $('volInput').addEventListener('input', () => { $('volVal').textContent = Number($('volInput').value).toFixed(1) + 'x'; });
+    $('saveBtn').addEventListener('click', () => saveCfg());
+    $('spikeUpBtn').addEventListener('click', () => saveCfg({ pulseDir: 'up' }));
+    $('spikeDownBtn').addEventListener('click', () => saveCfg({ pulseDir: 'down' }));
+    $('scheduleResetBtn').addEventListener('click', () => {
+      const ms = new Date($('resetAtInput').value).getTime();
+      if (!ms || Number.isNaN(ms)) { $('statusBox').textContent = 'Selecciona una fecha y hora válida para el reinicio.'; return; }
+      cfg.resetAt = ms; saveCfg(); $('statusBox').textContent = `Reinicio programado para ${new Date(ms).toLocaleString('es-EC')}.`;
+    });
+    $('resetNowBtn').addEventListener('click', () => { saveCfg({ resetNow: true }); $('statusBox').textContent = 'Reinicio inmediato enviado a los usuarios conectados.'; });
+    $('modalResetNowBtn').addEventListener('click', () => { saveCfg({ resetNow: true }); $('statusBox').textContent = 'Reinicio inmediato enviado a los usuarios conectados.'; });
+    $('resetBtn').addEventListener('click', () => { cfg = { ...DEFAULT_CFG }; applyToUI(); saveCfg(); });
+
+    loadCfg(); loadSupabaseLiveData(); loadLedger();
+    requestAnimationFrame(renderUserChartFrame);
+    setInterval(updateLiveSummary, 1000);
+    setInterval(loadSupabaseLiveData, 12000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MitadPay · Perfiles y Comunidad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #090c10;
+      --panel: #10161d;
+      --panel-2: #161f29;
+      --line: #23303d;
+      --line-strong: #354759;
+      --ink: #eef3f8;
+      --muted: #8b9bb0;
+      --signal: #38e58d;
+      --signal-press: #24c673;
+      --danger: #f05252;
+      --bronze: #cd7f32;
+      --silver: #cbd5e1;
+      --gold: #facc15;
+      --diamond: #38bdf8;
+      --ruby: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.45;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .hidden { display: none !important; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 12, 16, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .brand-box {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: var(--signal);
+      color: #06130c;
+      display: grid;
+      place-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
+    .btn-solid {
+      background: var(--signal);
+      color: #06130c;
+      border: none;
+      border-radius: 8px;
+      padding: 0.58rem 1rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-solid:hover { background: var(--signal-press); }
+    .btn-solid.full { width: 100%; }
+    .btn-ghost, .btn-flat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 0.48rem 0.82rem;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-flat { background: var(--panel-2); padding: 0.38rem 0.7rem; font-size: 0.78rem; }
+    .btn-flat.danger { color: #f8a5a5; border-color: rgba(240, 82, 82, 0.35); }
+    .btn-follow {
+      background: var(--ink);
+      color: var(--bg);
+      border: none;
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .btn-follow.following {
+      background: var(--panel-2);
+      color: var(--signal);
+      border: 1px solid rgba(56, 229, 141, 0.45);
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 1.5rem auto 4rem;
+      padding: 0 1.25rem;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 1.25rem;
+    }
+    @media (max-width: 860px) {
+      .wrap { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.1rem;
+    }
+
+    .dir-search {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.85rem;
+      margin: 0.65rem 0 0.8rem;
+      outline: none;
+    }
+    .dir-search:focus { border-color: var(--signal); }
+
+    .dir-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 70vh; overflow-y: auto; }
+    .dir-item {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.6rem;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      color: var(--ink);
+    }
+    .dir-item:hover { border-color: var(--line-strong); }
+    .dir-item.active { border-color: var(--signal); background: rgba(56, 229, 141, 0.06); }
+    .avatar-sm {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      object-fit: cover;
+      background: var(--panel-2);
+      border: 1px solid var(--line-strong);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--signal);
+      flex-shrink: 0;
+    }
+
+    .profile-hero {
+      padding: 0;
+      overflow: hidden;
+      margin-bottom: 1.1rem;
+    }
+    .banner {
+      height: 110px;
+      background: linear-gradient(120deg, #0d2219, #10161d 60%, #162432);
+      border-bottom: 1px solid var(--line);
+    }
+    .profile-main {
+      padding: 0 1.25rem 1.25rem;
+    }
+    .profile-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-top: -38px;
+      margin-bottom: 0.85rem;
+    }
+    .avatar-lg-wrap {
+      position: relative;
+      width: 84px;
+      height: 84px;
+    }
+    .avatar-lg {
+      width: 84px;
+      height: 84px;
+      border-radius: 999px;
+      object-fit: cover;
+      background: var(--panel-2);
+      border: 3px solid var(--panel);
+      display: grid;
+      place-items: center;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--signal);
+    }
+    .avatar-edit-btn {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--signal);
+      color: #06130c;
+      border: 2px solid var(--panel);
+      display: grid;
+      place-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.65rem;
+      margin: 1rem 0;
+    }
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+    }
+    .stat-box small {
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: block;
+    }
+    .stat-box strong {
+      font-size: 1.15rem;
+      display: block;
+      margin-top: 0.2rem;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid var(--line-strong);
+      background: var(--panel-2);
+    }
+    .badge-bronce { color: var(--bronze); border-color: rgba(205, 127, 50, 0.5); background: rgba(205, 127, 50, 0.12); }
+    .badge-plata { color: var(--silver); border-color: rgba(203, 213, 225, 0.5); background: rgba(203, 213, 225, 0.12); }
+    .badge-oro { color: var(--gold); border-color: rgba(250, 204, 21, 0.5); background: rgba(250, 204, 21, 0.12); }
+    .badge-diamante { color: var(--diamond); border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.12); }
+    .badge-ruby { color: var(--ruby); border-color: rgba(251, 113, 133, 0.55); background: rgba(251, 113, 133, 0.14); }
+    .badge-verified { color: var(--signal); border-color: rgba(56, 229, 141, 0.45); background: rgba(56, 229, 141, 0.12); }
+
+    .badge-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.65rem;
+    }
+
+    .field { margin-bottom: 0.8rem; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.3rem; }
+    .field input, .field textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-size: 0.88rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .field textarea { resize: vertical; min-height: 82px; }
+    .field input:focus, .field textarea:focus { border-color: var(--signal); }
+
+    .posts-list { display: flex; flex-direction: column; gap: 0.85rem; margin-top: 0.9rem; }
+    .post-card {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+    .post-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .post-img {
+      width: 100%;
+      max-height: 340px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      margin-top: 0.65rem;
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 10, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 90;
+    }
+    .backdrop.open { display: flex; }
+    .dialog {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 1.3rem;
+    }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
+    .x-btn { background: transparent; border: 1px solid var(--line); color: var(--muted); width: 30px; height: 30px; border-radius: 6px; font-size: 1.1rem; cursor: pointer; }
+
+    .snackbar {
+      position: fixed;
+      right: 1rem;
+      bottom: 1rem;
+      z-index: 140;
+      background: var(--ink);
+      color: var(--bg);
+      padding: 0.62rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .snackbar.show { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-box">MP</span>
+        <span>MitadPay Perfiles</span>
+      </a>
+      <div class="topbar-right">
+        <a href="index.html" class="btn-ghost">Tienda</a>
+        <button type="button" class="btn-flat hidden" id="myProfileBtn">Mi perfil</button>
+        <button type="button" class="btn-solid" id="authActionBtn">Acceder</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Directorio de usuarios -->
+    <aside class="card">
+      <h2 style="font-size:1rem;">Comunidad</h2>
+      <p style="font-size:0.8rem;color:var(--muted);">Explora perfiles, insignias y posts.</p>
+      <input type="search" id="dirSearch" class="dir-search" placeholder="Buscar usuario o @alias..." />
+      <div class="dir-list" id="dirList">
+        <p style="color:var(--muted);font-size:0.82rem;">Cargando perfiles...</p>
+      </div>
+    </aside>
+
+    <!-- Perfil seleccionado -->
+    <section>
+      <div class="card profile-hero" id="profileHero">
+        <div class="banner" id="profileBanner"></div>
+        <div class="profile-main">
+          <div class="profile-top">
+            <div class="avatar-lg-wrap">
+              <div class="avatar-lg" id="avatarContainer">?</div>
+              <label for="avatarFileInput" class="avatar-edit-btn hidden" id="avatarEditLabel" title="Cambiar foto de perfil">✎</label>
+              <input type="file" id="avatarFileInput" accept="image/*" class="hidden" />
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;" id="profileActions"></div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:0.55rem;flex-wrap:wrap;">
+            <h1 id="pName" style="font-size:1.45rem;">Selecciona un perfil</h1>
+            <span class="badge-pill hidden" id="pMainBadge"></span>
+          </div>
+          <p class="mono" id="pHandle" style="font-size:0.8rem;color:var(--muted);margin-top:0.15rem;"></p>
+          <p id="pBio" style="margin-top:0.65rem;color:var(--ink);font-size:0.92rem;white-space:pre-line;">Elige un usuario de la lista o inicia sesión para editar tu perfil.</p>
+
+          <!-- Estadísticas del perfil -->
+          <div class="stats-row">
+            <div class="stat-box">
+              <small>Compras verificadas</small>
+              <strong class="mono" id="statPurchases">0</strong>
+            </div>
+            <div class="stat-box">
+              <small>Cuánto ha gastado</small>
+              <strong class="mono" id="statSpent" style="color:var(--signal);">$0.00</strong>
+            </div>
+            <div class="stat-box">
+              <small>Insignia</small>
+              <strong id="statBadgeText" style="font-size:0.98rem;">Sin insignia</strong>
+            </div>
+            <div class="stat-box">
+              <small>Seguidores</small>
+              <strong class="mono" id="statFollowers">0</strong>
+            </div>
+          </div>
+
+          <div class="badge-legend">
+            <span class="badge-pill badge-bronce">$1+ Bronce</span>
+            <span class="badge-pill badge-plata">$5+ Plata</span>
+            <span class="badge-pill badge-oro">$10+ Oro</span>
+            <span class="badge-pill badge-diamante">$20+ Diamante</span>
+            <span class="badge-pill badge-ruby">$50+ Ruby</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Publicar Post de Blog (solo dueño) -->
+      <div class="card hidden" id="newPostCard" style="margin-bottom:1.1rem;">
+        <h2 style="font-size:1rem;margin-bottom:0.65rem;">Publicar post en tu blog</h2>
+        <form id="newPostForm">
+          <div class="field">
+            <label for="postTitle">Título (opcional)</label>
+            <input type="text" id="postTitle" placeholder="Ej. Mi última recarga o noticia" />
+          </div>
+          <div class="field">
+            <label for="postContent">¿Qué quieres compartir?</label>
+            <textarea id="postContent" required placeholder="Escribe tu publicación..."></textarea>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+            <input type="file" id="postImageInput" accept="image/*" style="font-size:0.8rem;color:var(--muted);" />
+            <button type="submit" class="btn-solid" id="publishPostBtn">Publicar</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Feed de Posts -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 style="font-size:1.05rem;">Posts del blog</h2>
+          <span class="mono" id="postsCount" style="font-size:0.78rem;color:var(--muted);">0 posts</span>
+        </div>
+        <div class="posts-list" id="postsList">
+          <p style="color:var(--muted);font-size:0.85rem;margin-top:0.5rem;">Sin publicaciones aún.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Editar Perfil -->
+  <div class="backdrop" id="editProfileModal" role="dialog" aria-modal="true">
+    <div class="dialog">
+      <div class="dialog-head">
+        <h2>Editar mi perfil</h2>
+        <button type="button" class="x-btn" id="closeEditModal">×</button>
+      </div>
+      <form id="editProfileForm">
+        <div class="field">
+          <label for="epName">Nombre visible</label>
+          <input type="text" id="epName" required />
+        </div>
+        <div class="field">
+          <label for="epUsername">Alias (@usuario)</label>
+          <input type="text" id="epUsername" placeholder="ej. jeremy_ec" />
+        </div>
+        <div class="field">
+          <label for="epBio">Descripción / Biografía</label>
+          <textarea id="epBio" placeholder="Cuéntale a la comunidad sobre ti..."></textarea>
+        </div>
+        <div class="field">
+          <label for="epColor">Color de portada</label>
+          <input type="color" id="epColor" value="#38e58d" style="height:42px;padding:0.2rem;" />
+        </div>
+        <button type="submit" class="btn-solid full" id="saveProfileBtn">Guardar cambios</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Login rápido -->
+  <div class="backdrop" id="authModal" role="dialog" aria-modal="true">
+    <div class="dialog">
+      <div class="dialog-head">
+        <h2>Iniciar sesión</h2>
+        <button type="button" class="x-btn" id="closeAuthModal">×</button>
+      </div>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">Correo</label>
+          <input type="email" id="loginEmail" required />
+        </div>
+        <div class="field">
+          <label for="loginPass">Contraseña</label>
+          <input type="password" id="loginPass" required />
+        </div>
+        <button type="submit" class="btn-solid full">Entrar</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="snackbar" id="toast">Listo</div>
+
+  <script>
+    const SUPABASE_URL = 'https://knirmqyfcvobehjaoqjd.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_J8O2Be_Tvcj91QeAObeIHw_ksgCtTQs';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const CLOUDINARY_CLOUD_NAME = 'dahwsdlhq';
+    const CLOUDINARY_UPLOAD_PRESET = 'music_unsigned';
+
+    let currentUser = null;
+    let profiles = [];
+    let selectedProfileId = null;
+    let selectedProfile = null;
+    let isFollowingSelected = false;
+    let profileSyncBlocked = false;
+
+    const dirList = document.getElementById('dirList');
+    const dirSearch = document.getElementById('dirSearch');
+    const authActionBtn = document.getElementById('authActionBtn');
+    const myProfileBtn = document.getElementById('myProfileBtn');
+    const avatarContainer = document.getElementById('avatarContainer');
+    const avatarEditLabel = document.getElementById('avatarEditLabel');
+    const avatarFileInput = document.getElementById('avatarFileInput');
+    const profileBanner = document.getElementById('profileBanner');
+    const profileActions = document.getElementById('profileActions');
+    const pName = document.getElementById('pName');
+    const pHandle = document.getElementById('pHandle');
+    const pBio = document.getElementById('pBio');
+    const pMainBadge = document.getElementById('pMainBadge');
+    const statPurchases = document.getElementById('statPurchases');
+    const statSpent = document.getElementById('statSpent');
+    const statBadgeText = document.getElementById('statBadgeText');
+    const statFollowers = document.getElementById('statFollowers');
+    const newPostCard = document.getElementById('newPostCard');
+    const postsList = document.getElementById('postsList');
+    const postsCount = document.getElementById('postsCount');
+    const editProfileModal = document.getElementById('editProfileModal');
+    const authModal = document.getElementById('authModal');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getBadgeBySpent(total) {
+      const amount = Number(total || 0);
+      if (amount >= 50) return { label: 'Insignia de Ruby', cls: 'badge-ruby', icon: '♦' };
+      if (amount >= 20) return { label: 'Insignia de Diamante', cls: 'badge-diamante', icon: '💎' };
+      if (amount >= 10) return { label: 'Insignia de Oro', cls: 'badge-oro', icon: '🥇' };
+      if (amount >= 5) return { label: 'Insignia de Plata', cls: 'badge-plata', icon: '🥈' };
+      if (amount >= 1) return { label: 'Insignia de Bronce', cls: 'badge-bronce', icon: '🥉' };
+      return { label: 'Sin insignia', cls: '', icon: '' };
+    }
+
+    async function uploadToCloudinary(file, folder = 'mitadpay/perfiles') {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+      formData.append('folder', folder);
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUDINARY_CLOUD_NAME)}/image/upload`, {
+        method: 'POST',
+        body: formData
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(errText || `HTTP ${res.status} al subir imagen a Cloudinary`);
+      }
+      const data = await res.json();
+      return data.secure_url || data.url || '';
+    }
+
+    async function ensureCurrentUserProfile() {
+      if (!currentUser || profileSyncBlocked) return null;
+      const { data: existing, error: selErr } = await supabaseClient
+        .from('profiles')
+        .select('*')
+        .eq('id', currentUser.id)
+        .maybeSingle();
+
+      if (selErr) {
+        if (/permission denied|403/i.test(selErr.message)) profileSyncBlocked = true;
+        console.warn('No se pudo leer tu perfil:', selErr.message);
+        return null;
+      }
+      if (existing) return existing;
+
+      const fallbackPayload = {
+        id: currentUser.id,
+        email: currentUser.email || '',
+        full_name: currentUser.user_metadata?.full_name || (currentUser.email ? currentUser.email.split('@')[0] : 'Usuario'),
+        phone: currentUser.user_metadata?.phone || '',
+        username: (currentUser.email ? currentUser.email.split('@')[0] : currentUser.id.slice(0, 6)).replace(/[^a-zA-Z0-9_]/g, ''),
+        bio: '',
+        banner_color: '#38e58d',
+        updated_at: new Date().toISOString()
+      };
+
+      const { data: created, error: insErr } = await supabaseClient
+        .from('profiles')
+        .upsert(fallbackPayload, { onConflict: 'id' })
+        .select()
+        .single();
+
+      if (insErr) {
+        if (/permission denied|403/i.test(insErr.message)) profileSyncBlocked = true;
+        console.warn('No se pudo crear automáticamente tu perfil:', insErr.message);
+        return null;
+      }
+      return created;
+    }
+
+    function syncAuthUI() {
+      if (currentUser) {
+        authActionBtn.textContent = 'Salir';
+        myProfileBtn.classList.remove('hidden');
+      } else {
+        authActionBtn.textContent = 'Acceder';
+        myProfileBtn.classList.add('hidden');
+      }
+    }
+
+    function renderDirectory() {
+      const q = dirSearch.value.trim().toLowerCase();
+      const filtered = profiles.filter((p) => {
+        const name = String(p.full_name || '').toLowerCase();
+        const user = String(p.username || '').toLowerCase();
+        return !q || name.includes(q) || user.includes(q);
+      });
+
+      if (!filtered.length) {
+        dirList.innerHTML = '<p style="color:var(--muted);font-size:0.82rem;">No se encontraron perfiles.</p>';
+        return;
+      }
+
+      dirList.innerHTML = filtered.map((p) => {
+        const initial = (p.full_name || p.username || 'U').trim().charAt(0).toUpperCase();
+        const avatarHtml = p.avatar_url
+          ? `<img src="${escapeHtml(p.avatar_url)}" class="avatar-sm" alt="" />`
+          : `<div class="avatar-sm">${escapeHtml(initial)}</div>`;
+        return `
+          <button type="button" class="dir-item ${p.id === selectedProfileId ? 'active' : ''}" data-uid="${escapeHtml(p.id)}">
+            ${avatarHtml}
+            <div style="overflow:hidden;">
+              <strong style="display:block;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.full_name || 'Usuario')}</strong>
+              <small class="mono" style="color:var(--muted);font-size:0.72rem;">@${escapeHtml(p.username || p.id.slice(0, 6))}</small>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      dirList.querySelectorAll('.dir-item').forEach((btn) => {
+        btn.addEventListener('click', () => selectProfile(btn.dataset.uid));
+      });
+    }
+
+    async function loadDirectory() {
+      if (currentUser) {
+        await ensureCurrentUserProfile();
+      }
+
+      const { data, error } = await supabaseClient
+        .from('profiles')
+        .select('*')
+        .order('full_name', { ascending: true });
+
+      if (error) {
+        dirList.innerHTML = `<p style="color:var(--danger);font-size:0.82rem;">Error Supabase: ${escapeHtml(error.message)}</p>`;
+        return;
+      }
+
+      profiles = data || [];
+      renderDirectory();
+
+      const params = new URLSearchParams(window.location.search);
+      const urlId = params.get('id');
+      if (urlId && profiles.some((p) => p.id === urlId)) {
+        selectProfile(urlId);
+      } else if (currentUser && profiles.some((p) => p.id === currentUser.id)) {
+        selectProfile(currentUser.id);
+      } else if (profiles.length) {
+        selectProfile(profiles[0].id);
+      }
+    }
+
+    async function selectProfile(uid) {
+      selectedProfileId = uid;
+      selectedProfile = profiles.find((p) => p.id === uid) || null;
+      renderDirectory();
+      if (!selectedProfile) return;
+
+      const isOwner = Boolean(currentUser && currentUser.id === selectedProfile.id);
+
+      pName.textContent = selectedProfile.full_name || 'Usuario';
+      pHandle.textContent = `@${selectedProfile.username || selectedProfile.id.slice(0, 6)}`;
+      pBio.textContent = selectedProfile.bio || 'Este usuario aún no ha escrito una descripción.';
+      const color = selectedProfile.banner_color || '#38e58d';
+      profileBanner.style.background = `linear-gradient(120deg, ${color}33, #10161d 65%, #162432)`;
+
+      const initial = (selectedProfile.full_name || selectedProfile.username || 'U').trim().charAt(0).toUpperCase();
+      avatarContainer.innerHTML = selectedProfile.avatar_url
+        ? `<img src="${escapeHtml(selectedProfile.avatar_url)}" class="avatar-lg" alt="Avatar" />`
+        : escapeHtml(initial);
+
+      avatarEditLabel.classList.toggle('hidden', !isOwner);
+      newPostCard.classList.toggle('hidden', !isOwner);
+
+      if (isOwner) {
+        profileActions.innerHTML = `<button type="button" class="btn-solid" id="openEditProfileBtn">Editar perfil</button>`;
+        document.getElementById('openEditProfileBtn').addEventListener('click', () => {
+          document.getElementById('epName').value = selectedProfile.full_name || '';
+          document.getElementById('epUsername').value = selectedProfile.username || '';
+          document.getElementById('epBio').value = selectedProfile.bio || '';
+          document.getElementById('epColor').value = selectedProfile.banner_color || '#38e58d';
+          editProfileModal.classList.add('open');
+        });
+      } else {
+        profileActions.innerHTML = `<button type="button" class="btn-follow" id="followBtn">Seguir</button>`;
+        document.getElementById('followBtn').addEventListener('click', toggleFollow);
+      }
+
+      await Promise.all([
+        loadProfileStats(uid),
+        loadFollowers(uid, isOwner),
+        loadPosts(uid, isOwner)
+      ]);
+    }
+
+    async function loadProfileStats(uid) {
+      const confirmedStatuses = [
+        'confirmada', 'confirmado', 'verificada', 'verificado',
+        'pagado', 'aprobado', 'aceptado', 'completado', 'entregado'
+      ];
+
+      const { data, error } = await supabaseClient
+        .from('orders')
+        .select('total_usd,status,payment_verified,admin_note')
+        .eq('user_id', uid)
+        .in('status', confirmedStatuses);
+
+      if (error) {
+        statPurchases.textContent = '0';
+        statSpent.textContent = '$0.00';
+        statBadgeText.textContent = 'Sin insignia';
+        pMainBadge.classList.add('hidden');
+        return;
+      }
+
+      const excludedStatuses = new Set([
+        'pendiente', 'rechazado', 'rechazada', 'rejected', 'denegado',
+        'cancelado', 'cancelada', 'anulado', 'anulada', 'fallido',
+        'failed', 'reembolsado', 'refunded', 'expirado'
+      ]);
+
+      const verified = (data || []).filter((o) => {
+        const status = String(o.status || '').trim().toLowerCase();
+        const note = String(o.admin_note || '').trim().toLowerCase();
+
+        if (excludedStatuses.has(status)) return false;
+        if (/rechaz|cancel|anul|reembols|fallid|pendient/.test(note) && o.payment_verified !== true) {
+          return false;
+        }
+
+        const amount = Number(o.total_usd ?? 0);
+        return Number.isFinite(amount) && amount > 0;
+      });
+
+      const count = verified.length;
+      const totalSpent = verified.reduce((acc, o) => acc + Number(o.total_usd || 0), 0);
+      const badge = getBadgeBySpent(totalSpent);
+
+      statPurchases.textContent = count > 0 ? `${count} ✓` : '0';
+      statSpent.textContent = `$${totalSpent.toFixed(2)}`;
+      statBadgeText.textContent = badge.icon ? `${badge.icon} ${badge.label}` : badge.label;
+
+      if (badge.cls) {
+        pMainBadge.className = `badge-pill ${badge.cls}`;
+        pMainBadge.textContent = `${badge.icon} ${badge.label}`;
+        pMainBadge.classList.remove('hidden');
+      } else if (count > 0) {
+        pMainBadge.className = 'badge-pill badge-verified';
+        pMainBadge.textContent = '✓ Compra verificada';
+        pMainBadge.classList.remove('hidden');
+      } else {
+        pMainBadge.classList.add('hidden');
+      }
+    }
+
+    async function loadFollowers(uid, isOwner) {
+      const { count } = await supabaseClient
+        .from('profile_follows')
+        .select('*', { count: 'exact', head: true })
+        .eq('following_id', uid);
+
+      statFollowers.textContent = String(count || 0);
+
+      if (!isOwner && currentUser) {
+        const { data } = await supabaseClient
+          .from('profile_follows')
+          .select('id')
+          .eq('follower_id', currentUser.id)
+          .eq('following_id', uid)
+          .maybeSingle();
+        isFollowingSelected = Boolean(data);
+        const btn = document.getElementById('followBtn');
+        if (btn) {
+          btn.textContent = isFollowingSelected ? 'Siguiendo ✓' : 'Seguir';
+          btn.classList.toggle('following', isFollowingSelected);
+        }
+      }
+    }
+
+    async function toggleFollow() {
+      if (!currentUser) {
+        authModal.classList.add('open');
+        return showToast('Inicia sesión para seguir usuarios');
+      }
+      if (!selectedProfileId || selectedProfileId === currentUser.id) return;
+
+      const btn = document.getElementById('followBtn');
+      if (btn) btn.disabled = true;
+
+      if (isFollowingSelected) {
+        await supabaseClient
+          .from('profile_follows')
+          .delete()
+          .eq('follower_id', currentUser.id)
+          .eq('following_id', selectedProfileId);
+        showToast('Dejaste de seguir');
+      } else {
+        await supabaseClient
+          .from('profile_follows')
+          .insert({ follower_id: currentUser.id, following_id: selectedProfileId });
+        showToast('Ahora sigues a este perfil');
+      }
+
+      if (btn) btn.disabled = false;
+      await loadFollowers(selectedProfileId, false);
+    }
+
+    async function loadPosts(uid, isOwner) {
+      const { data, error } = await supabaseClient
+        .from('profile_posts')
+        .select('*')
+        .eq('user_id', uid)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        postsList.innerHTML = `<p style="color:var(--danger);font-size:0.84rem;">Error al cargar posts: ${escapeHtml(error.message)}</p>`;
+        return;
+      }
+
+      const list = data || [];
+      postsCount.textContent = `${list.length} ${list.length === 1 ? 'post' : 'posts'}`;
+
+      if (!list.length) {
+        postsList.innerHTML = '<p style="color:var(--muted);font-size:0.85rem;">Este perfil aún no tiene publicaciones.</p>';
+        return;
+      }
+
+      postsList.innerHTML = list.map((post) => {
+        const dt = new Date(post.created_at).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' });
+        return `
+          <article class="post-card">
+            <div class="post-head">
+              <div>
+                ${post.title ? `<strong style="display:block;font-size:0.98rem;">${escapeHtml(post.title)}</strong>` : ''}
+                <small class="mono" style="color:var(--muted);font-size:0.72rem;">${escapeHtml(dt)}</small>
+              </div>
+              ${isOwner ? `<button type="button" class="btn-flat danger" data-del-post="${escapeHtml(post.id)}">Eliminar</button>` : ''}
+            </div>
+            <p style="font-size:0.9rem;white-space:pre-line;">${escapeHtml(post.content)}</p>
+            ${post.image_url ? `<img src="${escapeHtml(post.image_url)}" class="post-img" alt="Imagen del post" />` : ''}
+          </article>
+        `;
+      }).join('');
+
+      postsList.querySelectorAll('button[data-del-post]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await supabaseClient.from('profile_posts').delete().eq('id', btn.dataset.delPost);
+          showToast('Post eliminado');
+          loadPosts(uid, isOwner);
+        });
+      });
+    }
+
+    avatarFileInput.addEventListener('change', async () => {
+      const file = avatarFileInput.files?.[0];
+      if (!file || !currentUser) return;
+      try {
+        showToast('Subiendo foto de perfil...');
+        const url = await uploadToCloudinary(file, 'mitadpay/avatares');
+        const { error } = await supabaseClient
+          .from('profiles')
+          .upsert({ id: currentUser.id, email: currentUser.email || '', avatar_url: url, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+        if (error) throw error;
+        selectedProfile.avatar_url = url;
+        profiles = profiles.map((p) => (p.id === currentUser.id ? { ...p, avatar_url: url } : p));
+        selectProfile(currentUser.id);
+        showToast('Foto de perfil actualizada');
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    document.getElementById('editProfileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const full_name = document.getElementById('epName').value.trim();
+      const username = document.getElementById('epUsername').value.trim().replace(/^@+/, '');
+      const bio = document.getElementById('epBio').value.trim();
+      const banner_color = document.getElementById('epColor').value;
+
+      const { data: saved, error } = await supabaseClient
+        .from('profiles')
+        .upsert({
+          id: currentUser.id,
+          email: currentUser.email || '',
+          full_name,
+          username,
+          bio,
+          banner_color,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' })
+        .select()
+        .single();
+
+      if (error) return alert('Error al guardar: ' + error.message);
+
+      if (profiles.some((p) => p.id === currentUser.id)) {
+        profiles = profiles.map((p) => (p.id === currentUser.id ? saved : p));
+      } else {
+        profiles.push(saved);
+      }
+      editProfileModal.classList.remove('open');
+      showToast('Perfil actualizado');
+      selectProfile(currentUser.id);
+    });
+
+    document.getElementById('newPostForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) return alert('Inicia sesión primero.');
+
+      const btn = document.getElementById('publishPostBtn');
+      const title = document.getElementById('postTitle').value.trim();
+      const content = document.getElementById('postContent').value.trim();
+      const file = document.getElementById('postImageInput').files?.[0];
+      if (!content) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Publicando...';
+      try {
+        let image_url = null;
+        if (file) {
+          try {
+            image_url = await uploadToCloudinary(file, 'mitadpay/posts');
+          } catch (imgErr) {
+            console.error('Cloudinary error:', imgErr);
+            throw new Error('Falló la subida de imagen (Cloudinary): ' + imgErr.message);
+          }
+        }
+
+        const { error } = await supabaseClient
+          .from('profile_posts')
+          .insert({ user_id: currentUser.id, title: title || null, content, image_url });
+        if (error) {
+          throw new Error('Falló Supabase (profile_posts): ' + error.message);
+        }
+
+        document.getElementById('newPostForm').reset();
+        showToast('Post publicado');
+        await loadPosts(currentUser.id, true);
+      } catch (err) {
+        console.error(err);
+        alert('Error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Publicar';
+      }
+    });
+
+    authActionBtn.addEventListener('click', async () => {
+      if (currentUser) {
+        await supabaseClient.auth.signOut();
+        currentUser = null;
+        profileSyncBlocked = false;
+        syncAuthUI();
+        if (selectedProfileId) selectProfile(selectedProfileId);
+        showToast('Sesión cerrada');
+      } else {
+        authModal.classList.add('open');
+      }
+    });
+
+    myProfileBtn.addEventListener('click', () => {
+      if (currentUser) selectProfile(currentUser.id);
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPass').value;
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) return alert('Error: ' + error.message);
+      currentUser = data.user;
+      profileSyncBlocked = false;
+      authModal.classList.remove('open');
+      syncAuthUI();
+      showToast('Sesión iniciada');
+      loadDirectory();
+    });
+
+    dirSearch.addEventListener('input', renderDirectory);
+    document.getElementById('closeEditModal').addEventListener('click', () => editProfileModal.classList.remove('open'));
+    document.getElementById('closeAuthModal').addEventListener('click', () => authModal.classList.remove('open'));
+    [editProfileModal, authModal].forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); }));
+
+    (async () => {
+      const { data } = await supabaseClient.auth.getSession();
+      currentUser = data.session?.user ?? null;
+      syncAuthUI();
+      await loadDirectory();
+    })();
+  </script>
+</body>
+</html>

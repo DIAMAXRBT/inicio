@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090c10" />
+  <title>Preguntas Frecuentes (FAQ) · MitadPay EC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090c10; --panel: #10161d; --panel-2: #161f29; --line: #23303d;
+      --line-strong: #354759; --ink: #eef3f8; --muted: #8b9bb0; --signal: #38e58d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.55; min-height: 100dvh; -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(9, 12, 16, 0.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1040px; margin: 0 auto; padding: 0.75rem 1.25rem;
+      display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 0.55rem; text-decoration: none; color: var(--ink); font-weight: 700; }
+    .brand-box {
+      width: 30px; height: 30px; border-radius: 6px; background: var(--signal); color: #06130c;
+      display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700;
+    }
+    .country-tag {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--signal);
+      border: 1px solid rgba(56, 229, 141, 0.35); padding: 0.12rem 0.38rem; border-radius: 4px;
+    }
+    .nav-links { margin-left: auto; display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .nav-link {
+      background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+      text-decoration: none; padding: 0.45rem 0.8rem; border-radius: 8px; font-size: 0.84rem; font-weight: 600;
+    }
+    .nav-link.active { border-color: var(--signal); color: var(--signal); }
+    .wrap { max-width: 1040px; margin: 1.75rem auto 4rem; padding: 0 1.25rem; }
+    .hero {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 1.75rem; margin-bottom: 1.15rem;
+    }
+    .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--signal); letter-spacing: 0.08em; margin-bottom: 0.45rem; }
+    h1 { font-size: clamp(1.65rem, 3.2vw, 2.3rem); letter-spacing: -0.025em; margin-bottom: 0.45rem; }
+    .lead { color: var(--muted); font-size: 0.95rem; }
+    .faq-list { display: flex; flex-direction: column; gap: 0.65rem; }
+    details {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+      padding: 1rem 1.15rem;
+    }
+    details[open] { border-color: var(--line-strong); background: var(--panel-2); }
+    summary {
+      cursor: pointer; font-weight: 700; font-size: 0.98rem; list-style: none;
+      display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: '+'; font-family: 'JetBrains Mono', monospace; color: var(--signal); font-size: 1.1rem; }
+    details[open] summary::after { content: '−'; }
+    details p { margin-top: 0.65rem; color: var(--muted); font-size: 0.92rem; }
+    .footer {
+      max-width: 1040px; margin: 0 auto; padding: 1.25rem; border-top: 1px solid var(--line);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; font-size: 0.82rem; color: var(--muted);
+    }
+    .footer a { color: var(--ink); text-decoration: none; }
+    .footer a:hover { color: var(--signal); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-box">MP</span>
+        <span>MitadPay</span>
+        <span class="country-tag">EC</span>
+      </a>
+      <nav class="nav-links" aria-label="Navegación">
+        <a href="index.html" class="nav-link">Tienda</a>
+        <a href="quien-somos.html" class="nav-link">Quiénes somos</a>
+        <a href="empleo.html" class="nav-link">Empleo</a>
+        <a href="FAQ.HTML" class="nav-link active">FAQ</a>
+        <a href="POLITICA%20DE%20REEMBOLSO.HTML" class="nav-link">Reembolsos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">CENTRO DE AYUDA · MITADPAY EC</p>
+      <h1>Preguntas Frecuentes</h1>
+      <p class="lead">Respuestas rápidas sobre recargas, códigos de pago, verificación de ID y estado de pedidos.</p>
+    </section>
+
+    <section class="faq-list">
+      <details open>
+        <summary>¿Cómo funciona el pago por código de Wallet Nova?</summary>
+        <p>En el carrito selecciona <strong>Código de pago</strong>, genera tu código de 6–7 dígitos, registra el pedido y paga el monto en Wallet Nova. Luego entra a <strong>Pagos</strong> y pulsa <strong>Ya pagué y verificar</strong>.</p>
+      </details>
+
+      <details>
+        <summary>¿Qué pasa si agregué un paquete extra en Free Fire o en otro juego?</summary>
+        <p>Los ítems agregados desde el panel (como diamantes, tokens evolutivos o cajas EVO) aparecen dentro del mismo producto en el modal de compra con su precio y disponibilidad actualizados.</p>
+      </details>
+
+      <details>
+        <summary>¿Cómo consulto el estado de mi pedido?</summary>
+        <p>Abre el botón <strong>Pagos</strong> en la barra superior o busca tu código <code>EC-...</code> en el modal de pagos para ver si está <strong>Pendiente</strong>, <strong>Verificado</strong>, <strong>Pagado</strong> o <strong>Rechazado</strong>.</p>
+      </details>
+
+      <details>
+        <summary>¿En operadoras (Claro, Tigo, CNT) puedo elegir saldo y paquetes?</summary>
+        <p>Sí. Al abrir la operadora en el catálogo puedes alternar entre <strong>Saldo normal</strong> y <strong>Paquete</strong> antes de agregar al carrito.</p>
+      </details>
+
+      <details>
+        <summary>¿Cuánto tarda en llegar mi recarga?</summary>
+        <p>La mayoría de entregas se procesan en minutos dentro del horario operativo (09:00–23:00 EC). Si hay saturación en el servidor del juego o banco, puede tomar más tiempo.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>MitadPay Ecuador · Valores en USD</span>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+      <a href="index.html">Tienda</a>
+      <a href="quien-somos.html">Quiénes somos</a>
+      <a href="empleo.html">Empleo</a>
+      <a href="TERMINO%20Y%20CONDICION.HTML">Términos y condiciones</a>
+      <a href="POLITICA%20DE%20REEMBOLSO.HTML">Política de reembolso</a>
+    </div>
+  </footer>
+</body>
+</html>

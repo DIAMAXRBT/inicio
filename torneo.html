@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MitadPay · Torneo por Diamante (5/5)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .torneo-wrap {
+      max-width: 1280px;
+      margin: 1.5rem auto 4rem;
+      padding: 0 1.25rem env(safe-area-inset-bottom, 1.5rem);
+    }
+    .entry-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(7, 10, 15, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    .entry-overlay.hidden {
+      display: none;
+    }
+    .entry-box {
+      width: 100%;
+      max-width: 480px;
+      background: var(--panel);
+      border: 1px solid var(--line-strong);
+      border-radius: 18px;
+      padding: 1.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+    }
+    .entry-choices {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+    .entry-choice-btn {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.15rem 1.2rem;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      transition: border-color 0.2s var(--ease-out), transform 0.15s var(--ease-out);
+    }
+    .entry-choice-btn:hover {
+      border-color: var(--signal);
+      transform: translateY(-1px);
+    }
+    .entry-choice-btn strong {
+      font-size: 1.05rem;
+      letter-spacing: 0.02em;
+    }
+    .entry-choice-btn small {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .torneo-grid {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 1rem;
+      align-items: start;
+    }
+    .torneo-grid.join-only {
+      grid-template-columns: 1fr;
+    }
+    .torneo-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.2rem;
+    }
+    .torneo-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 0.9rem;
+    }
+    .t-item {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .t-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    .t-badges {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .t-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 229, 141, 0.35);
+      color: var(--signal);
+      background: rgba(56, 229, 141, 0.1);
+      white-space: nowrap;
+    }
+    .t-badge.full, .t-badge.cerrado {
+      border-color: rgba(240, 82, 82, 0.45);
+      color: #f87171;
+      background: rgba(240, 82, 82, 0.12);
+    }
+    .t-badge.live {
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .t-badge.done {
+      border-color: rgba(148, 163, 184, 0.45);
+      color: #cbd5e1;
+      background: rgba(148, 163, 184, 0.12);
+    }
+    .room-meta-box {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.4rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.55rem 0.65rem;
+      font-size: 0.76rem;
+    }
+    .room-meta-box .span-2 {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px dashed var(--line);
+      padding-top: 0.35rem;
+    }
+    .timer-pill {
+      font-family: 'JetBrains Mono', monospace;
+      color: #38bdf8;
+      font-weight: 700;
+    }
+    .podium-box {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.4rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.55rem;
+      font-size: 0.76rem;
+    }
+    .podium-slot {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0.4rem 0.5rem;
+    }
+    .podium-slot strong {
+      display: block;
+      color: #fbbf24;
+      font-size: 0.72rem;
+    }
+    .podium-live-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.65rem;
+      margin-bottom: 0.9rem;
+    }
+    .podium-card {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .podium-card.rank-1 { border-color: rgba(251, 191, 36, 0.65); }
+    .podium-card.rank-2 { border-color: rgba(203, 213, 225, 0.5); }
+    .podium-card.rank-3 { border-color: rgba(217, 119, 6, 0.55); }
+    .podium-rank {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+    .podium-pts {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--signal);
+    }
+    .t-players {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.8rem;
+    }
+    .t-player-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0.5rem 0.7rem;
+      gap: 0.5rem;
+    }
+    .t-slot-empty {
+      color: var(--muted);
+      border-style: dashed;
+    }
+    .slot-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      padding: 0.12rem 0.42rem;
+      border-radius: 5px;
+      background: rgba(251, 191, 36, 0.14);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      white-space: nowrap;
+    }
+    .verify-msg {
+      font-size: 0.76rem;
+      margin-top: 0.3rem;
+      color: var(--signal);
+    }
+    .verify-msg.warn {
+      color: #fbbf24;
+    }
+    .locked-nick {
+      background: rgba(255, 255, 255, 0.03) !important;
+      color: var(--ink) !important;
+      border-style: dashed !important;
+      cursor: not-allowed;
+    }
+    .podium-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.45rem;
+    }
+    .admin-torneo-box {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.85rem;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .admin-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.45rem;
+      align-items: center;
+    }
+    .save-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 0.85rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--line);
+    }
+    .inline-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 0.52rem 0.68rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    body.android-mode .topbar-inner { padding-top: env(safe-area-inset-top, 0px); }
+    body.android-mode .torneo-wrap { padding: 0.75rem 0.85rem calc(2rem + env(safe-area-inset-bottom, 0px)); margin-top: 0.75rem; }
+    body.android-mode .torneo-card, body.android-mode .t-item { border-radius: 16px; padding: 1rem; }
+    body.android-mode button, body.android-mode input, body.android-mode select { min-height: 44px; font-size: 16px; }
+
+    @media (max-width: 980px) {
+      .torneo-grid { grid-template-columns: 1fr; }
+      .podium-live-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .torneo-wrap { padding: 0 0.85rem 3rem; }
+      .torneo-list { grid-template-columns: 1fr; }
+      .podium-box, .podium-grid-2, .room-meta-box { grid-template-columns: 1fr; }
+      .t-player-row { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Subpantalla inicial obligatoria -->
+  <div class="entry-overlay" id="entryOverlay" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
+    <div class="entry-box">
+      <p class="eyebrow" style="margin-bottom:0;">MITADPAY · TORNEOS</p>
+      <h2 id="entryTitle" style="font-size:1.35rem;margin:0;">¿A dónde quieres ir?</h2>
+      <p style="color:var(--muted);font-size:0.86rem;margin:0;">
+        Para cambiar de <strong>VER TORNEO</strong> a <strong>CREAR TORNEO</strong> debes recargar la página.
+      </p>
+      <div class="entry-choices">
+        <button type="button" class="entry-choice-btn" id="chooseViewTournament">
+          <span class="mono" style="font-size:0.72rem;color:var(--signal);">OPCIÓN 1</span>
+          <strong>VER TORNEO</strong>
+          <small>Entra a ver torneos activos, cupos, estado, contador 00:00 e inscribirte.</small>
+        </button>
+        <button type="button" class="entry-choice-btn" id="chooseCreateTournament">
+          <span class="mono" style="font-size:0.72rem;color:#38bdf8;">OPCIÓN 2</span>
+          <strong>CREAR TORNEO</strong>
+          <small>Publica un torneo, configura salas, ID/clave y administra el podio.</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-box">MP</span>
+        <span class="brand-text">MitadPay</span>
+        <span class="country-tag">TORNEO</span>
+      </a>
+      <div style="flex:1"></div>
+      <div class="topbar-right" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+        <span class="mono" id="activeModeLabel" style="font-size:0.75rem;color:var(--signal);">MODO: —</span>
+        <span class="mono" id="authStatusBadge" style="font-size:0.75rem;color:var(--muted);">Sin sesión</span>
+        <button type="button" class="btn-flat" id="openAuthBtn">Iniciar sesión</button>
+        <button type="button" class="btn-flat danger hidden" id="logoutBtn">Salir</button>
+        <a href="index.html" class="btn-account" style="text-decoration:none;">← Volver a tienda</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="torneo-wrap">
+    <div class="hero-card" style="margin-bottom:1.25rem;padding:1.5rem;">
+      <p class="eyebrow">TORNEO POR DIAMANTE · CUENTA OBLIGATORIA · SALAS 1–30</p>
+      <h1 style="font-size:clamp(1.6rem,3vw,2.2rem);margin-bottom:0.4rem;" id="heroTitle">Torneos</h1>
+      <p class="lead" style="margin-bottom:0;" id="heroSubtitle">
+        Recarga la página para cambiar entre VER TORNEO y CREAR TORNEO.
+      </p>
+    </div>
+
+    <div class="torneo-grid join-only" id="torneoGrid">
+      <section class="torneo-card hidden" id="createSection">
+        <h2 style="font-size:1.05rem;margin-bottom:0.9rem;">Crear torneo</h2>
+        <form id="createTournamentForm">
+          <div class="field">
+            <label for="tTitle">Nombre del torneo</label>
+            <input type="text" id="tTitle" required placeholder="Ej. Sala Nocturna Free Fire" />
+          </div>
+          <div class="field">
+            <label for="tGame">Juego del torneo</label>
+            <select id="tGame">
+              <option value="Free Fire">Free Fire</option>
+              <option value="Mobile Legends">Mobile Legends</option>
+              <option value="Roblox">Roblox</option>
+              <option value="Blood Strike">Blood Strike</option>
+              <option value="PUBG Mobile">PUBG Mobile</option>
+            </select>
+          </div>
+          <div class="podium-grid-2">
+            <div class="field">
+              <label for="tMaxPlayers">Máx. participantes</label>
+              <input type="number" id="tMaxPlayers" min="2" max="30" value="5" required />
+            </div>
+            <div class="field">
+              <label for="tRoomsCount">Salas a jugar</label>
+              <input type="number" id="tRoomsCount" min="1" max="10" value="1" required />
+            </div>
+          </div>
+          <div class="podium-grid-2">
+            <div class="field">
+              <label for="tRoomId">ID de la sala</label>
+              <input type="text" id="tRoomId" placeholder="Ej. 9841205" />
+            </div>
+            <div class="field">
+              <label for="tRoomPass">Contraseña sala</label>
+              <input type="text" id="tRoomPass" placeholder="Ej. mp2026" />
+            </div>
+          </div>
+          <div class="field" id="creatorZoneField" style="display:none;">
+            <label for="tCreatorZone">Zona / Servidor (Mobile Legends)</label>
+            <input type="text" id="tCreatorZone" inputmode="numeric" placeholder="Ej. 5448" />
+          </div>
+          <div class="field">
+            <label for="tProduct">Producto premiado</label>
+            <select id="tProduct">
+              <option value="Diamantes Free Fire">Diamantes Free Fire</option>
+              <option value="Booyah Pass">Booyah Pass</option>
+              <option value="Robux Gift Card">Robux Gift Card</option>
+              <option value="Netflix / Crunchyroll">Netflix / Crunchyroll</option>
+              <option value="Saldo / Recarga">Saldo / Recarga</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tPrize1">Premio 1.º lugar (pack disponible)</label>
+            <select id="tPrize1" required></select>
+            <input type="text" id="tPrize1Custom" class="inline-input" style="margin-top:0.4rem;display:none;" placeholder="Escribe el premio del 1.º lugar" />
+          </div>
+          <div class="field">
+            <label>Premios 2.º y 3.º lugar (texto libre)</label>
+            <div class="podium-grid-2">
+              <input type="text" id="tPrize2" required value="310 + 31 diamantes" />
+              <input type="text" id="tPrize3" required value="100 + 10 diamantes" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="tCreatorId">Tu ID de jugador</label>
+            <input type="text" id="tCreatorId" inputmode="numeric" required placeholder="Ej. 32323232" />
+            <div class="verify-msg" id="creatorVerifyMsg"></div>
+          </div>
+          <div class="field">
+            <label for="tCreatorName">Tu apodo / nickname (bloqueado)</label>
+            <input type="text" id="tCreatorName" class="locked-nick" readonly required placeholder="Se pone solo al verificar ID" />
+          </div>
+          <button type="submit" class="btn-solid full" id="createBtn">Publicar torneo</button>
+        </form>
+      </section>
+
+      <section id="joinSection">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+          <h2 style="font-size:1.05rem;">Torneos activos</h2>
+          <span class="mono" id="rtStatus" style="font-size:0.75rem;color:var(--muted);">Conectando…</span>
+        </div>
+        <div class="torneo-list" id="tournamentsList">
+          <div class="torneo-card" style="color:var(--muted);">Cargando torneos…</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="torneo-card hidden" style="margin-top:1.25rem;" id="myTournamentsAdminSection">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+        <div>
+          <h2 style="font-size:1.05rem;">Mis torneos creados · Panel de administración</h2>
+          <small class="mono" style="color:var(--muted);">Solo visible y editable para el creador del torneo</small>
+        </div>
+        <span class="mono" id="myAdminCount" style="font-size:0.78rem;color:var(--signal);">0 torneos</span>
+      </div>
+      <div id="myTournamentsList" style="display:flex;flex-direction:column;gap:0.75rem;">
+        <span style="color:var(--muted);">Inicia sesión para administrar tus torneos.</span>
+      </div>
+    </section>
+
+    <section class="torneo-card" style="margin-top:1.25rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.9rem;">
+        <div>
+          <h2 style="font-size:1.05rem;">Podio de kills y puntos</h2>
+          <small class="mono" style="color:var(--muted);" id="scoresSubtitle">Sincronizado con Supabase Realtime</small>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+          <select id="scoreTournamentSelect" class="inline-input" style="width:auto;min-width:220px;"></select>
+          <label class="mono" style="font-size:0.75rem;color:var(--muted);">Pts/kill:</label>
+          <input type="number" id="pointsPerKillInput" class="inline-input" value="10" min="1" style="width:85px;" />
+        </div>
+      </div>
+
+      <div class="podium-live-grid" id="podiumLiveCards"></div>
+
+      <div id="scoresTable" style="display:flex;flex-direction:column;gap:0.45rem;">
+        <span style="color:var(--muted);">Sin jugadores inscritos en este torneo.</span>
+      </div>
+
+      <div class="save-bar" id="saveChangesBar" style="display:none;">
+        <span class="mono" id="dirtyHint" style="font-size:0.78rem;color:#fbbf24;">Sin cambios pendientes</span>
+        <button type="button" class="btn-solid" id="saveScoresBtn">Guarda cambio</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Iniciar sesión / Crear cuenta -->
+  <dialog id="authDialog" style="background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:1.25rem;max-width:420px;width:92%;">
+    <div class="dialog-head">
+      <h3 id="authDialogTitle">Iniciar sesión</h3>
+      <button type="button" class="x-btn" id="closeAuthDialog">×</button>
+    </div>
+    <div class="seg-control">
+      <button type="button" class="seg-btn active" id="tabLogin">Entrar</button>
+      <button type="button" class="seg-btn" id="tabRegister">Crear cuenta</button>
+    </div>
+    <form id="authForm">
+      <div class="field hidden" id="authNameGroup">
+        <label for="authName">Nombre completo</label>
+        <input type="text" id="authName" placeholder="Ej. Jeremy Matías" />
+      </div>
+      <div class="field">
+        <label for="authEmail">Correo electrónico</label>
+        <input type="email" id="authEmail" required placeholder="correo@ejemplo.com" />
+      </div>
+      <div class="field hidden" id="authPhoneGroup">
+        <label for="authPhone">Teléfono (opcional)</label>
+        <input type="tel" id="authPhone" placeholder="0991234567" />
+      </div>
+      <div class="field">
+        <label for="authPassword">Contraseña</label>
+        <input type="password" id="authPassword" required minlength="6" placeholder="Mínimo 6 caracteres" />
+      </div>
+      <button type="submit" class="btn-solid full" id="authSubmitBtn">Entrar</button>
+    </form>
+  </dialog>
+
+  <!-- Modal Unirse -->
+  <dialog id="joinDialog" style="background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:1.2rem;max-width:420px;width:92%;">
+    <h3 style="margin-bottom:0.75rem;">Unirse al torneo</h3>
+    <form id="joinForm">
+      <input type="hidden" id="joinTournamentId" />
+      <div class="field">
+        <label for="joinGameId">ID de jugador</label>
+        <input type="text" id="joinGameId" inputmode="numeric" required placeholder="Ej. 32323232" />
+        <div class="verify-msg" id="joinVerifyMsg"></div>
+      </div>
+      <div class="field" id="joinZoneField" style="display:none;">
+        <label for="joinZone">Zona / Servidor (Mobile Legends)</label>
+        <input type="text" id="joinZone" inputmode="numeric" placeholder="Ej. 5448" />
+      </div>
+      <div class="field">
+        <label for="joinNickname">Apodo / nickname (bloqueado)</label>
+        <input type="text" id="joinNickname" class="locked-nick" readonly required placeholder="Se pone solo al verificar ID" />
+      </div>
+      <div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.8rem;">
+        <button type="button" class="btn-flat" id="closeJoinDialog">Cancelar</button>
+        <button type="submit" class="btn-solid" id="confirmJoinBtn">Confirmar cupo</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="snackbar" id="toast">Listo</div>
+
+  <script>
+    const SUPABASE_URL = 'https://knirmqyfcvobehjaoqjd.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_J8O2Be_Tvcj91QeAObeIHw_ksgCtTQs';
+    const TIMERS_LOCAL_KEY = 'mitadpay_tournament_timers_v1';
+    const ROOM_META_LOCAL_KEY = 'mitadpay_tournament_rooms_v1';
+
+    const FF_API_BASE = 'https://auraffxserverinfocheckerapi.onrender.com';
+    const MLBB_WORKER_URL = ['https:/', 'mlbb-api.gdpshubip.workers.dev'].join('/');
+    const ROBLOX_PROXY_URL = 'https://blue-limit-5041.jeremymatiasdelrosario.workers.dev';
+
+    const PACK_CATALOG = {
+      'Free Fire': ['100 + 10 diamantes', '310 + 31 diamantes', '520 + 52 diamantes', '1060 + 106 diamantes', 'Booyah Pass'],
+      'Mobile Legends': ['86 diamantes', '172 diamantes', '257 diamantes', '514 diamantes'],
+      'Roblox': ['400 Robux', '800 Robux', '1700 Robux', '4500 Robux'],
+      'Blood Strike': ['100 + 5 Gold', '300 + 20 Gold', '500 + 40 Gold', '1000 + 100 Gold'],
+      'PUBG Mobile': ['60 UC', '325 UC', '660 UC', '1800 UC']
+    };
+
+    const STATUS_LABELS = {
+      abierto: 'ABIERTA',
+      en_curso: 'EN CURSO',
+      cerrado: 'CERRADO',
+      finalizado: 'FINALIZADO',
+      lleno: 'CERRADO'
+    };
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const entryOverlay = document.getElementById('entryOverlay');
+    const chooseViewBtn = document.getElementById('chooseViewTournament');
+    const chooseCreateBtn = document.getElementById('chooseCreateTournament');
+    const activeModeLabel = document.getElementById('activeModeLabel');
+    const heroTitle = document.getElementById('heroTitle');
+
+    const torneoGrid = document.getElementById('torneoGrid');
+    const createSection = document.getElementById('createSection');
+    const joinSection = document.getElementById('joinSection');
+    const myAdminSection = document.getElementById('myTournamentsAdminSection');
+
+    const listEl = document.getElementById('tournamentsList');
+    const myListEl = document.getElementById('myTournamentsList');
+    const myCountEl = document.getElementById('myAdminCount');
+    const authBadge = document.getElementById('authStatusBadge');
+    const openAuthBtn = document.getElementById('openAuthBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const rtStatusEl = document.getElementById('rtStatus');
+    const toastEl = document.getElementById('toast');
+    const form = document.getElementById('createTournamentForm');
+
+    const authDialog = document.getElementById('authDialog');
+    const authForm = document.getElementById('authForm');
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const authNameGroup = document.getElementById('authNameGroup');
+    const authPhoneGroup = document.getElementById('authPhoneGroup');
+    const authDialogTitle = document.getElementById('authDialogTitle');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+
+    const gameSelect = document.getElementById('tGame');
+    const creatorZoneField = document.getElementById('creatorZoneField');
+    const creatorZoneInput = document.getElementById('tCreatorZone');
+    const creatorIdInput = document.getElementById('tCreatorId');
+    const creatorNameInput = document.getElementById('tCreatorName');
+    const creatorVerifyMsg = document.getElementById('creatorVerifyMsg');
+
+    const productSelect = document.getElementById('tProduct');
+    const prize1Select = document.getElementById('tPrize1');
+    const prize1Custom = document.getElementById('tPrize1Custom');
+
+    const scoreSelect = document.getElementById('scoreTournamentSelect');
+    const scoresSubtitle = document.getElementById('scoresSubtitle');
+    const podiumCardsEl = document.getElementById('podiumLiveCards');
+    const scoresTable = document.getElementById('scoresTable');
+    const ppkInput = document.getElementById('pointsPerKillInput');
+    const saveChangesBar = document.getElementById('saveChangesBar');
+    const dirtyHintEl = document.getElementById('dirtyHint');
+    const saveScoresBtn = document.getElementById('saveScoresBtn');
+
+    const joinDialog = document.getElementById('joinDialog');
+    const joinForm = document.getElementById('joinForm');
+    const joinZoneField = document.getElementById('joinZoneField');
+    const joinZoneInput = document.getElementById('joinZone');
+    const joinIdInput = document.getElementById('joinGameId');
+    const joinNickInput = document.getElementById('joinNickname');
+    const joinVerifyMsg = document.getElementById('joinVerifyMsg');
+
+    let currentUser = null;
+    let authMode = 'login';
+    let lockedMode = null; // 'view' | 'create' (solo cambia recargando la página)
+    let pendingAfterAuth = null;
+    let allTournamentsCache = [];
+    let draftPlayers = [];
+    let hasUnsavedChanges = false;
+    let verifiedCreator = false;
+    let verifiedJoin = false;
+    let verifySeq = 0;
+
+    function applyAndroidLayout() {
+      document.body.classList.toggle('android-mode', /Android/i.test(navigator.userAgent || ''));
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function readJsonMap(key) {
+      try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch { return {}; }
+    }
+    function writeJsonMap(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+    function getRoomMeta(t) {
+      const local = readJsonMap(ROOM_META_LOCAL_KEY)[String(t.id)] || {};
+      return {
+        roomsCount: Math.max(1, Number(t.rooms_count ?? local.roomsCount ?? 1)),
+        roomPassword: String(t.room_password ?? local.roomPassword ?? '').trim()
+      };
+    }
+    function setRoomMeta(id, meta) {
+      const map = readJsonMap(ROOM_META_LOCAL_KEY);
+      map[String(id)] = meta;
+      writeJsonMap(ROOM_META_LOCAL_KEY, map);
+    }
+    function getStartMs(t) {
+      if (t.started_at) {
+        const ms = Date.parse(t.started_at);
+        if (!Number.isNaN(ms)) return ms;
+      }
+      return Number(readJsonMap(TIMERS_LOCAL_KEY)[String(t.id)] || 0);
+    }
+    function setStartMs(id, ms) {
+      const map = readJsonMap(TIMERS_LOCAL_KEY);
+      if (ms) map[String(id)] = ms;
+      else delete map[String(id)];
+      writeJsonMap(TIMERS_LOCAL_KEY, map);
+    }
+    function formatTimer(startMs) {
+      if (!startMs) return '00:00';
+      const sec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+    function pickFreeFireRoomSlot(players) {
+      const used = new Set((players || []).map((p) => Number(p.roomSlot)).filter((n) => n >= 1 && n <= 30));
+      for (let n = 1; n <= 30; n++) if (!used.has(n)) return n;
+      return ((players?.length || 0) % 30) + 1;
+    }
+
+    function applyLockedMode(mode) {
+      lockedMode = mode;
+      entryOverlay.classList.add('hidden');
+      const isCreate = mode === 'create';
+      activeModeLabel.textContent = isCreate ? 'MODO: CREAR TORNEO' : 'MODO: VER TORNEO';
+      heroTitle.textContent = isCreate ? 'Crear torneo y administrar' : 'Ver torneo y unirme';
+      createSection.classList.toggle('hidden', !isCreate);
+      joinSection.classList.toggle('hidden', isCreate);
+      torneoGrid.classList.toggle('join-only', !isCreate);
+      myAdminSection.classList.toggle('hidden', !isCreate || !currentUser);
+    }
+
+    function chooseMode(mode) {
+      if (!currentUser) {
+        pendingAfterAuth = () => applyLockedMode(mode);
+        setAuthMode('login');
+        authDialog.showModal();
+        showToast('Inicia sesión o crea tu cuenta para continuar');
+        return;
+      }
+      applyLockedMode(mode);
+    }
+
+    chooseViewBtn.addEventListener('click', () => chooseMode('view'));
+    chooseCreateBtn.addEventListener('click', () => chooseMode('create'));
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isRegister = mode === 'register';
+      tabLogin.classList.toggle('active', !isRegister);
+      tabRegister.classList.toggle('active', isRegister);
+      authNameGroup.classList.toggle('hidden', !isRegister);
+      authPhoneGroup.classList.toggle('hidden', !isRegister);
+      authDialogTitle.textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
+      authSubmitBtn.textContent = isRegister ? 'Crear cuenta' : 'Entrar';
+    }
+
+    function requireAuth(afterFn) {
+      if (currentUser) return true;
+      pendingAfterAuth = afterFn || null;
+      setAuthMode('login');
+      authDialog.showModal();
+      showToast('Inicia sesión o crea tu cuenta para continuar');
+      return false;
+    }
+
+    openAuthBtn.addEventListener('click', () => { setAuthMode('login'); authDialog.showModal(); });
+    document.getElementById('closeAuthDialog').addEventListener('click', () => { pendingAfterAuth = null; authDialog.close(); });
+    tabLogin.addEventListener('click', () => setAuthMode('login'));
+    tabRegister.addEventListener('click', () => setAuthMode('register'));
+
+    logoutBtn.addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      lockedMode = null;
+      entryOverlay.classList.remove('hidden');
+      showToast('Sesión cerrada');
+    });
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      const fullName = document.getElementById('authName').value.trim();
+      const phone = document.getElementById('authPhone').value.trim();
+
+      authSubmitBtn.disabled = true;
+      try {
+        if (authMode === 'register') {
+          const { data, error } = await supabaseClient.auth.signUp({
+            email, password, options: { data: { full_name: fullName, phone } }
+          });
+          if (error) return alert('Error al crear cuenta: ' + error.message);
+          if (data.user) {
+            await supabaseClient.from('profiles').upsert({ id: data.user.id, email, full_name: fullName, phone });
+          }
+          showToast('Cuenta creada');
+        } else {
+          const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) return alert('Error al iniciar sesión: ' + error.message);
+          showToast('Sesión iniciada');
+        }
+        authDialog.close();
+        const fn = pendingAfterAuth;
+        pendingAfterAuth = null;
+        if (typeof fn === 'function') fn();
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+    });
+
+    function syncAuthUi() {
+      if (currentUser) {
+        authBadge.textContent = currentUser.email || 'Sesión activa';
+        authBadge.style.color = 'var(--signal)';
+        openAuthBtn.classList.add('hidden');
+        logoutBtn.classList.remove('hidden');
+      } else {
+        authBadge.textContent = 'Sin sesión';
+        authBadge.style.color = 'var(--muted)';
+        openAuthBtn.classList.remove('hidden');
+        logoutBtn.classList.add('hidden');
+      }
+    }
+
+    function syncGameFields() {
+      creatorZoneField.style.display = gameSelect.value === 'Mobile Legends' ? 'block' : 'none';
+      const packs = productSelect.value === 'Netflix / Crunchyroll'
+        ? ['Cuenta Netflix 1 mes', 'Cuenta Crunchyroll 1 mes']
+        : (PACK_CATALOG[gameSelect.value] || ['100 + 10 diamantes', '520 + 52 diamantes']);
+      prize1Select.innerHTML = [
+        ...packs.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`),
+        `<option value="__custom__">Escribir personalizado…</option>`
+      ].join('');
+      toggleCustomPrize1();
+      scheduleCreatorVerify(0);
+    }
+    function toggleCustomPrize1() {
+      const isCustom = prize1Select.value === '__custom__';
+      prize1Custom.style.display = isCustom ? 'block' : 'none';
+      prize1Custom.required = isCustom;
+    }
+    gameSelect.addEventListener('change', syncGameFields);
+    productSelect.addEventListener('change', syncGameFields);
+    prize1Select.addEventListener('change', toggleCustomPrize1);
+
+    function isCreatorOfTournament(t) {
+      return Boolean(currentUser?.id && t?.creator_id && String(t.creator_id) === String(currentUser.id));
+    }
+
+    async function autoVerifyPlayerId(game, uid, zone, nameInputEl, msgEl, onVerified) {
+      const seq = ++verifySeq;
+      const rawId = String(uid || '').trim();
+      const cleanZone = String(zone || '').trim();
+      onVerified(false);
+      nameInputEl.value = '';
+      if (!rawId) { msgEl.textContent = ''; msgEl.classList.remove('warn'); return false; }
+
+      if (game === 'Free Fire') {
+        const cleanUid = rawId.replace(/\D/g, '');
+        if (!/^[0-9]{5,}$/.test(cleanUid)) { msgEl.textContent = 'UID numérico de Free Fire (mín. 5 dígitos).'; msgEl.classList.add('warn'); return false; }
+        msgEl.textContent = 'Verificando ID de Free Fire…';
+        msgEl.classList.remove('warn');
+        try {
+          const res = await fetch(`${FF_API_BASE}/api/player?uid=${encodeURIComponent(cleanUid)}`);
+          const data = await res.json();
+          if (seq !== verifySeq) return false;
+          if (data?.success && data?.player?.name) {
+            nameInputEl.value = String(data.player.name).trim();
+            msgEl.textContent = `Verificado: ${nameInputEl.value}`;
+            onVerified(true);
+            return true;
+          }
+        } catch {}
+        if (seq === verifySeq) { msgEl.textContent = 'ID de Free Fire no verificado.'; msgEl.classList.add('warn'); }
+        return false;
+      }
+
+      if (game === 'Mobile Legends') {
+        if (rawId.length < 5 || cleanZone.length < 4) { msgEl.textContent = 'Escribe User ID y Zona.'; msgEl.classList.add('warn'); return false; }
+        try {
+          const res = await fetch(`${MLBB_WORKER_URL}/?id=${encodeURIComponent(rawId)}&server=${encodeURIComponent(cleanZone)}`);
+          const data = await res.json();
+          if (seq !== verifySeq) return false;
+          if (data?.ok && data?.nickname) {
+            nameInputEl.value = String(data.nickname).trim();
+            msgEl.textContent = `Verificado: ${nameInputEl.value}`;
+            onVerified(true);
+            return true;
+          }
+        } catch {}
+        msgEl.textContent = 'ID MLBB no verificado.'; msgEl.classList.add('warn'); return false;
+      }
+
+      if (game === 'Roblox') {
+        const cleanUid = rawId.replace(/\D/g, '');
+        try {
+          const res = await fetch(`${ROBLOX_PROXY_URL}/?userId=${encodeURIComponent(cleanUid)}`);
+          const data = await res.json();
+          if (seq !== verifySeq) return false;
+          if (data?.id && data?.name) {
+            nameInputEl.value = String(data.displayName || data.name).trim();
+            msgEl.textContent = `Verificado: ${nameInputEl.value}`;
+            onVerified(true);
+            return true;
+          }
+        } catch {}
+        msgEl.textContent = 'ID Roblox no verificado.'; msgEl.classList.add('warn'); return false;
+      }
+
+      if (rawId.length >= 4) {
+        nameInputEl.value = rawId;
+        msgEl.textContent = `ID registrado: ${rawId}`;
+        onVerified(true);
+        return true;
+      }
+      return false;
+    }
+
+    let creatorTimer;
+    function scheduleCreatorVerify(delay = 450) {
+      clearTimeout(creatorTimer);
+      verifiedCreator = false;
+      creatorNameInput.value = '';
+      if (!creatorIdInput.value.trim()) { creatorVerifyMsg.textContent = ''; return; }
+      creatorTimer = setTimeout(() => {
+        autoVerifyPlayerId(gameSelect.value, creatorIdInput.value, creatorZoneInput.value, creatorNameInput, creatorVerifyMsg, (ok) => { verifiedCreator = ok; });
+      }, delay);
+    }
+    creatorIdInput.addEventListener('input', () => scheduleCreatorVerify(450));
+    creatorIdInput.addEventListener('blur', () => scheduleCreatorVerify(0));
+    creatorZoneInput.addEventListener('input', () => scheduleCreatorVerify(450));
+
+    let joinTimer;
+    function scheduleJoinVerify(delay = 450) {
+      clearTimeout(joinTimer);
+      verifiedJoin = false;
+      joinNickInput.value = '';
+      if (!joinIdInput.value.trim()) { joinVerifyMsg.textContent = ''; return; }
+      const tid = document.getElementById('joinTournamentId').value;
+      const t = allTournamentsCache.find((x) => String(x.id) === String(tid));
+      joinTimer = setTimeout(() => {
+        autoVerifyPlayerId(t?.game || 'Free Fire', joinIdInput.value, joinZoneInput.value, joinNickInput, joinVerifyMsg, (ok) => { verifiedJoin = ok; });
+      }, delay);
+    }
+    joinIdInput.addEventListener('input', () => scheduleJoinVerify(450));
+    joinIdInput.addEventListener('blur', () => scheduleJoinVerify(0));
+    joinZoneInput.addEventListener('input', () => scheduleJoinVerify(450));
+
+    function statusClass(status, isFull) {
+      if (status === 'en_curso') return 'live';
+      if (status === 'finalizado') return 'done';
+      if (status === 'cerrado' || isFull) return 'cerrado';
+      return '';
+    }
+
+    function renderPublicTournaments(data) {
+      if (!data.length) {
+        listEl.innerHTML = `<div class="torneo-card" style="color:var(--muted);">Aún no hay torneos creados.</div>`;
+        return;
+      }
+      listEl.innerHTML = data.map((t) => {
+        const players = Array.isArray(t.players) ? t.players : [];
+        const max = Number(t.max_players || 5);
+        const isFull = players.length >= max;
+        const status = t.status || (isFull ? 'cerrado' : 'abierto');
+        const labelStatus = STATUS_LABELS[status] || status.toUpperCase();
+        const isOwner = isCreatorOfTournament(t);
+        const meta = getRoomMeta(t);
+        const isLive = status === 'en_curso';
+        const canJoin = status === 'abierto' && !isFull;
+
+        const roomIdText = t.room_code ? escapeHtml(t.room_code) : 'Por asignar';
+        const passText = (!meta.roomPassword) ? 'Sin clave' : ((isLive || isOwner) ? escapeHtml(meta.roomPassword) : 'Oculta hasta iniciar');
+
+        const slotsHtml = Array.from({ length: max }).map((_, idx) => {
+          const p = players[idx];
+          if (!p) return `<div class="t-player-row t-slot-empty"><span>${idx + 1}. Cupo disponible</span><span class="mono">—</span></div>`;
+          const slotNum = p.roomSlot || (idx + 1);
+          return `<div class="t-player-row"><div><strong>${idx + 1}. ${escapeHtml(p.name)}</strong><span class="mono" style="color:var(--muted);margin-left:0.35rem;">ID: ${escapeHtml(p.gameId)}</span></div><span class="slot-chip">Sala #${slotNum}/30</span></div>`;
+        }).join('');
+
+        return `
+          <article class="t-item">
+            <div class="t-head">
+              <div>
+                <h3 style="font-size:1rem;">${escapeHtml(t.title)}</h3>
+                <small class="mono" style="color:var(--muted);">${escapeHtml(t.game)} · Cupos: ${max} participantes · ${escapeHtml(t.reward_product || 'Premio')}</small>
+              </div>
+              <div class="t-badges">
+                <span class="t-badge ${statusClass(status, isFull)}">${labelStatus}</span>
+                <span class="t-badge ${isFull ? 'full' : ''}">${players.length}/${max}</span>
+              </div>
+            </div>
+            <div class="room-meta-box mono">
+              <div>Salas a jugar: <strong>${meta.roomsCount}</strong></div>
+              <div>ID Sala: <strong>${roomIdText}</strong></div>
+              <div class="span-2">
+                <span>Clave: <strong>${passText}</strong></span>
+                <span class="timer-pill" data-timer-id="${escapeHtml(t.id)}">${isLive ? formatTimer(getStartMs(t)) : '00:00'}</span>
+              </div>
+            </div>
+            <div class="podium-box">
+              <div class="podium-slot"><strong>1.º LUGAR</strong>${escapeHtml(t.prize_1st || '1º')}</div>
+              <div class="podium-slot"><strong>2.º LUGAR</strong>${escapeHtml(t.prize_2nd || '2º')}</div>
+              <div class="podium-slot"><strong>3.º LUGAR</strong>${escapeHtml(t.prize_3rd || '3º')}</div>
+            </div>
+            <div class="t-players">${slotsHtml}</div>
+            <div style="display:flex;gap:0.45rem;">
+              ${canJoin
+                ? `<button class="btn-solid full" type="button" data-open-join="${escapeHtml(t.id)}">Unirme (${players.length}/${max})</button>`
+                : `<button class="btn-solid full" type="button" disabled>${labelStatus} (${players.length}/${max})</button>`
+              }
+              <button class="btn-flat" type="button" data-select-score="${escapeHtml(t.id)}">Podio</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-open-join]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tid = btn.dataset.openJoin;
+          const openModal = () => {
+            const t = allTournamentsCache.find((x) => String(x.id) === String(tid));
+            document.getElementById('joinTournamentId').value = tid;
+            joinIdInput.value = '';
+            joinZoneInput.value = '';
+            joinZoneField.style.display = t?.game === 'Mobile Legends' ? 'block' : 'none';
+            joinNickInput.value = '';
+            joinVerifyMsg.textContent = '';
+            verifiedJoin = false;
+            joinDialog.showModal();
+          };
+          if (requireAuth(openModal)) openModal();
+        });
+      });
+
+      listEl.querySelectorAll('[data-select-score]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          scoreSelect.value = btn.dataset.selectScore;
+          loadScoresForTournament(scoreSelect.value);
+          scoreSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
+    }
+
+    function renderMyAdminTournaments(data) {
+      if (!currentUser) {
+        myListEl.innerHTML = `<span style="color:var(--muted);">Inicia sesión para administrar tus torneos.</span>`;
+        myCountEl.textContent = '0 torneos';
+        return;
+      }
+      const mine = data.filter(isCreatorOfTournament);
+      myCountEl.textContent = `${mine.length} ${mine.length === 1 ? 'torneo' : 'torneos'}`;
+      if (!mine.length) {
+        myListEl.innerHTML = `<span style="color:var(--muted);">No tienes torneos creados en esta cuenta.</span>`;
+        return;
+      }
+      myListEl.innerHTML = mine.map((t) => {
+        const players = Array.isArray(t.players) ? t.players : [];
+        const meta = getRoomMeta(t);
+        return `
+          <div class="admin-torneo-box" data-admin-id="${escapeHtml(t.id)}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+              <strong>${escapeHtml(t.title)} <small class="mono" style="color:var(--muted);">(${players.length}/${t.max_players || 5})</small></strong>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button type="button" class="btn-flat admin-save">Guarda cambio</button>
+                <button type="button" class="btn-flat admin-delete" style="color:#f87171;">Eliminar</button>
+              </div>
+            </div>
+            <div class="admin-controls-grid">
+              <select class="inline-input admin-status">
+                <option value="abierto" ${t.status === 'abierto' ? 'selected' : ''}>ABIERTA</option>
+                <option value="en_curso" ${t.status === 'en_curso' ? 'selected' : ''}>EN CURSO</option>
+                <option value="cerrado" ${t.status === 'cerrado' ? 'selected' : ''}>CERRADO</option>
+                <option value="finalizado" ${t.status === 'finalizado' ? 'selected' : ''}>FINALIZADO</option>
+              </select>
+              <input type="number" min="1" max="10" class="inline-input admin-rooms" value="${meta.roomsCount}" placeholder="Salas a jugar" />
+              <input type="text" class="inline-input admin-room" value="${escapeHtml(t.room_code || '')}" placeholder="ID de la sala" />
+              <input type="text" class="inline-input admin-pass" value="${escapeHtml(meta.roomPassword)}" placeholder="Contraseña sala" />
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      myListEl.querySelectorAll('.admin-torneo-box').forEach((box) => {
+        const id = box.dataset.adminId;
+        const t = mine.find((x) => String(x.id) === String(id));
+        box.querySelector('.admin-save').addEventListener('click', async () => {
+          if (!requireAuth()) return;
+          const status = box.querySelector('.admin-status').value;
+          const roomsCount = Math.max(1, Number(box.querySelector('.admin-rooms').value || 1));
+          const roomCode = box.querySelector('.admin-room').value.trim();
+          const roomPassword = box.querySelector('.admin-pass').value.trim();
+
+          let startedAt = t.started_at || null;
+          if (status === 'en_curso' && !getStartMs(t)) {
+            const nowMs = Date.now();
+            setStartMs(id, nowMs);
+            startedAt = new Date(nowMs).toISOString();
+          }
+          if (status === 'abierto') { setStartMs(id, 0); startedAt = null; }
+
+          setRoomMeta(id, { roomsCount, roomPassword });
+          let { error } = await supabaseClient.from('tournaments').update({
+            status, room_code: roomCode, rooms_count: roomsCount, room_password: roomPassword, started_at: startedAt
+          }).eq('id', id).eq('creator_id', currentUser.id);
+          if (error && /column/i.test(error.message)) {
+            const fb = await supabaseClient.from('tournaments').update({ status, room_code: roomCode }).eq('id', id).eq('creator_id', currentUser.id);
+            error = fb.error;
+          }
+          if (error) return alert('Error: ' + error.message);
+          showToast('Cambios guardados');
+          loadTournaments();
+        });
+        box.querySelector('.admin-delete').addEventListener('click', async () => {
+          if (!requireAuth() || !confirm('¿Eliminar este torneo?')) return;
+          const { error } = await supabaseClient.from('tournaments').delete().eq('id', id).eq('creator_id', currentUser.id);
+          if (error) return alert('Error: ' + error.message);
+          showToast('Torneo eliminado');
+          loadTournaments();
+        });
+      });
+    }
+
+    async function loadTournaments() {
+      const { data, error } = await supabaseClient.from('tournaments').select('*').order('created_at', { ascending: false });
+      if (error) {
+        listEl.innerHTML = `<div class="torneo-card" style="color:#f87171;">Error Supabase: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+      allTournamentsCache = data || [];
+      renderPublicTournaments(allTournamentsCache);
+      renderMyAdminTournaments(allTournamentsCache);
+      syncTournamentSelector(allTournamentsCache);
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!requireAuth()) return;
+
+      const title = document.getElementById('tTitle').value.trim();
+      const game = gameSelect.value;
+      const maxPlayers = Math.min(30, Math.max(2, Number(document.getElementById('tMaxPlayers').value || 5)));
+      const roomsCount = Math.min(10, Math.max(1, Number(document.getElementById('tRoomsCount').value || 1)));
+      const roomCode = document.getElementById('tRoomId').value.trim();
+      const roomPassword = document.getElementById('tRoomPass').value.trim();
+      const rewardProduct = productSelect.value;
+      const prize1 = prize1Select.value === '__custom__' ? prize1Custom.value.trim() : prize1Select.value;
+      const prize2 = document.getElementById('tPrize2').value.trim();
+      const prize3 = document.getElementById('tPrize3').value.trim();
+      const creatorId = creatorIdInput.value.trim();
+      const creatorZone = creatorZoneInput.value.trim();
+
+      if (!verifiedCreator || !creatorNameInput.value.trim()) {
+        await autoVerifyPlayerId(game, creatorId, creatorZone, creatorNameInput, creatorVerifyMsg, (ok) => { verifiedCreator = ok; });
+      }
+      if (!verifiedCreator || !creatorNameInput.value.trim()) return showToast('Espera a que se verifique el ID');
+
+      const finalCreatorId = game === 'Mobile Legends' && creatorZone ? `${creatorId} (${creatorZone})` : creatorId;
+      const finalCreatorName = creatorNameInput.value.trim();
+      const initialPlayers = [{ name: finalCreatorName, gameId: finalCreatorId, verified: true, kills: 0, roomSlot: 1 }];
+
+      let { data: inserted, error } = await supabaseClient.from('tournaments').insert({
+        title, game, reward_product: rewardProduct,
+        prize_text: `1º: ${prize1} · 2º: ${prize2} · 3º: ${prize3}`,
+        prize_1st: prize1, prize_2nd: prize2, prize_3rd: prize3,
+        creator_id: currentUser.id, creator_name: finalCreatorName,
+        max_players: maxPlayers, rooms_count: roomsCount, room_code: roomCode, room_password: roomPassword,
+        players: initialPlayers, status: 'abierto'
+      }).select('id').single();
+
+      if (error && /column/i.test(error.message)) {
+        const fb = await supabaseClient.from('tournaments').insert({
+          title, game, reward_product: rewardProduct,
+          prize_text: `1º: ${prize1} · 2º: ${prize2} · 3º: ${prize3}`,
+          prize_1st: prize1, prize_2nd: prize2, prize_3rd: prize3,
+          creator_id: currentUser.id, creator_name: finalCreatorName,
+          max_players: maxPlayers, room_code: roomCode,
+          players: initialPlayers, status: 'abierto'
+        }).select('id').single();
+        inserted = fb.data; error = fb.error;
+      }
+
+      if (error) return alert('Error al crear torneo: ' + error.message);
+      if (inserted?.id) setRoomMeta(inserted.id, { roomsCount, roomPassword });
+      form.reset();
+      document.getElementById('tMaxPlayers').value = '5';
+      document.getElementById('tRoomsCount').value = '1';
+      verifiedCreator = false; creatorNameInput.value = ''; creatorVerifyMsg.textContent = '';
+      syncGameFields();
+      showToast('Torneo publicado (Sala #1/30)');
+      loadTournaments();
+    });
+
+    document.getElementById('closeJoinDialog').addEventListener('click', () => joinDialog.close());
+
+    joinForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!requireAuth()) return;
+
+      const id = document.getElementById('joinTournamentId').value;
+      const gameId = joinIdInput.value.trim();
+      const zone = joinZoneInput.value.trim();
+      const t = allTournamentsCache.find((x) => String(x.id) === String(id));
+
+      if (!verifiedJoin || !joinNickInput.value.trim()) {
+        await autoVerifyPlayerId(t?.game || 'Free Fire', gameId, zone, joinNickInput, joinVerifyMsg, (ok) => { verifiedJoin = ok; });
+      }
+      if (!verifiedJoin || !joinNickInput.value.trim()) return showToast('Espera a que se verifique el ID');
+
+      const { data: row, error: fetchErr } = await supabaseClient.from('tournaments').select('players, max_players, status').eq('id', id).single();
+      if (fetchErr) return alert('Error: ' + fetchErr.message);
+
+      const players = Array.isArray(row.players) ? row.players : [];
+      const max = Number(row.max_players || 5);
+      if (row.status && row.status !== 'abierto') return showToast('El torneo no está abierto');
+      if (players.length >= max) return showToast(`Torneo lleno (${max}/${max})`);
+
+      const roomSlot = pickFreeFireRoomSlot(players);
+      const nextPlayers = [...players, {
+        name: joinNickInput.value.trim(),
+        gameId: t?.game === 'Mobile Legends' && zone ? `${gameId} (${zone})` : gameId,
+        verified: true, kills: 0, roomSlot
+      }];
+
+      const { error: updErr } = await supabaseClient.from('tournaments').update({
+        players: nextPlayers, status: nextPlayers.length >= max ? 'cerrado' : 'abierto'
+      }).eq('id', id);
+
+      if (updErr) return alert('Error al unirse: ' + updErr.message);
+      joinDialog.close();
+      showToast(`Inscrito · Sala Free Fire #${roomSlot}/30`);
+      loadTournaments();
+    });
+
+    function syncTournamentSelector(rows) {
+      if (!rows.length) {
+        scoreSelect.innerHTML = '<option value="">Sin torneos</option>';
+        podiumCardsEl.innerHTML = '';
+        scoresTable.innerHTML = '<span style="color:var(--muted);">Crea un torneo para ver el podio.</span>';
+        saveChangesBar.style.display = 'none';
+        return;
+      }
+      const prev = scoreSelect.value;
+      scoreSelect.innerHTML = rows.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.title)} (${escapeHtml(t.game)})</option>`).join('');
+      if (prev && rows.some((t) => String(t.id) === String(prev))) scoreSelect.value = prev;
+      loadScoresForTournament(scoreSelect.value, { keepDraft: hasUnsavedChanges });
+    }
+
+    function loadScoresForTournament(tournamentId, { keepDraft = false } = {}) {
+      const t = allTournamentsCache.find((x) => String(x.id) === String(tournamentId));
+      if (!t) return;
+      const canManage = isCreatorOfTournament(t);
+      scoresSubtitle.textContent = canManage
+        ? 'Modo propietario · Solo inscritos · Pulsa "Guarda cambio" para sincronizar'
+        : 'Modo espectador · Actualización en vivo por Supabase';
+
+      if (!keepDraft || String(draftPlayers._tid || '') !== String(tournamentId)) {
+        const src = Array.isArray(t.players) ? t.players : [];
+        draftPlayers = src.map((p, idx) => ({ ...p, kills: Math.max(0, Number(p.kills || 0)), roomSlot: p.roomSlot || (idx + 1) }));
+        draftPlayers._tid = tournamentId;
+        hasUnsavedChanges = false;
+      }
+      saveChangesBar.style.display = canManage ? 'flex' : 'none';
+      dirtyHintEl.textContent = hasUnsavedChanges ? 'Cambios sin guardar' : 'Sincronizado';
+      dirtyHintEl.style.color = hasUnsavedChanges ? '#fbbf24' : 'var(--signal)';
+      renderPodiumAndInscritos(draftPlayers, canManage);
+    }
+
+    function renderPodiumAndInscritos(players, canManage) {
+      const ppk = Math.max(1, Number(ppkInput.value || 10));
+      const ranked = players
+        .map((p, idx) => ({ ...p, _idx: idx, kills: Math.max(0, Number(p.kills || 0)), points: Math.max(0, Number(p.kills || 0)) * ppk }))
+        .sort((a, b) => b.points - a.points || b.kills - a.kills);
+
+      const medals = ['1.º ORO', '2.º PLATA', '3.º BRONCE'];
+      podiumCardsEl.innerHTML = [0, 1, 2].map((i) => {
+        const p = ranked[i];
+        if (!p) return `<div class="podium-card rank-${i + 1}"><span class="podium-rank">${medals[i]}</span><strong>Sin jugador</strong><span class="podium-pts">0 pts</span><small class="mono" style="color:var(--muted);">0 kills</small></div>`;
+        return `<div class="podium-card rank-${i + 1}"><span class="podium-rank">${medals[i]}</span><strong>${escapeHtml(p.name)}</strong><span class="podium-pts">${p.points} pts</span><small class="mono" style="color:var(--muted);">${p.kills} kills · Sala #${p.roomSlot || (p._idx + 1)}/30</small></div>`;
+      }).join('');
+
+      if (!ranked.length) {
+        scoresTable.innerHTML = '<span style="color:var(--muted);">No hay jugadores inscritos en este torneo.</span>';
+        return;
+      }
+
+      scoresTable.innerHTML = ranked.map((row, pos) => `
+        <div class="t-player-row" style="flex-wrap:wrap;">
+          <div>
+            <strong>#${pos + 1} ${escapeHtml(row.name)}</strong>
+            <small class="mono" style="color:var(--muted);margin-left:0.4rem;">Sala #${row.roomSlot || (row._idx + 1)}/30 · ID: ${escapeHtml(row.gameId)}</small>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">
+            <span class="mono">${row.kills} kills</span>
+            <strong class="mono" style="color:var(--signal);">${row.points} pts</strong>
+            ${canManage ? `
+              <button type="button" class="btn-flat" data-idx="${row._idx}" data-delta="1">+1</button>
+              <button type="button" class="btn-flat" data-idx="${row._idx}" data-delta="3">+3</button>
+              <button type="button" class="btn-flat danger" data-idx="${row._idx}" data-delta="-1">-1</button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      scoresTable.querySelectorAll('[data-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          const delta = Number(btn.dataset.delta);
+          if (!draftPlayers[idx]) return;
+          draftPlayers[idx].kills = Math.max(0, Number(draftPlayers[idx].kills || 0) + delta);
+          hasUnsavedChanges = true;
+          dirtyHintEl.textContent = 'Cambios sin guardar';
+          dirtyHintEl.style.color = '#fbbf24';
+          renderPodiumAndInscritos(draftPlayers, true);
+        });
+      });
+    }
+
+    saveScoresBtn.addEventListener('click', async () => {
+      if (!requireAuth()) return;
+      const tournamentId = scoreSelect.value;
+      const t = allTournamentsCache.find((x) => String(x.id) === String(tournamentId));
+      if (!t || !isCreatorOfTournament(t)) return;
+
+      const cleanPlayers = draftPlayers.map(({ _idx, ...rest }) => ({ ...rest, kills: Math.max(0, Number(rest.kills || 0)) }));
+      saveScoresBtn.disabled = true;
+      const { error } = await supabaseClient.from('tournaments').update({ players: cleanPlayers }).eq('id', tournamentId).eq('creator_id', currentUser.id);
+      saveScoresBtn.disabled = false;
+      if (error) return alert('Error al guardar: ' + error.message);
+      hasUnsavedChanges = false;
+      showToast('Cambios guardados para todos');
+      loadTournaments();
+    });
+
+    ppkInput.addEventListener('input', () => {
+      const t = allTournamentsCache.find((x) => String(x.id) === String(scoreSelect.value));
+      renderPodiumAndInscritos(draftPlayers, t ? isCreatorOfTournament(t) : false);
+    });
+    scoreSelect.addEventListener('change', () => { hasUnsavedChanges = false; loadScoresForTournament(scoreSelect.value); });
+
+    function startLiveClockTick() {
+      setInterval(() => {
+        document.querySelectorAll('[data-timer-id]').forEach((el) => {
+          const t = allTournamentsCache.find((x) => String(x.id) === String(el.dataset.timerId));
+          if (!t) return;
+          el.textContent = t.status === 'en_curso' ? formatTimer(getStartMs(t)) : '00:00';
+        });
+      }, 1000);
+    }
+
+    function subscribeRealtime() {
+      supabaseClient
+        .channel('tournaments-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tournaments' }, () => loadTournaments())
+        .subscribe((status) => {
+          rtStatusEl.textContent = status === 'SUBSCRIBED' ? 'Realtime: activo' : `Realtime: ${status.toLowerCase()}`;
+        });
+    }
+
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      currentUser = session?.user ?? null;
+      syncAuthUi();
+      renderPublicTournaments(allTournamentsCache);
+      renderMyAdminTournaments(allTournamentsCache);
+      if (lockedMode === 'create' && currentUser) myAdminSection.classList.remove('hidden');
+      if (scoreSelect.value) loadScoresForTournament(scoreSelect.value, { keepDraft: hasUnsavedChanges });
+    });
+
+    applyAndroidLayout();
+    syncGameFields();
+    startLiveClockTick();
+    supabaseClient.auth.getSession().then(({ data }) => {
+      currentUser = data.session?.user ?? null;
+      syncAuthUi();
+      entryOverlay.classList.remove('hidden');
+      loadTournaments();
+      subscribeRealtime();
+    });
+  </script>
+</body>
+</html>
