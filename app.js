@@ -259,7 +259,6 @@ let searchQuery = '';
 let activeProduct = null;
 let selectedPlan = null;
 let carrierMode = 'saldo';
-let authMode = 'login';
 let currentUser = null;
 let currentProfile = null;
 window.currentUser = null;
@@ -336,13 +335,6 @@ const openAuthBtn = document.getElementById('openAuthBtn');
 const heroAuthBtn = document.getElementById('heroAuthBtn');
 const authBtnLabel = document.getElementById('authBtnLabel');
 const authModal = document.getElementById('authModal');
-const authModalTitle = document.getElementById('authModalTitle');
-const tabLoginBtn = document.getElementById('tabLoginBtn');
-const tabRegisterBtn = document.getElementById('tabRegisterBtn');
-const nameGroup = document.getElementById('nameGroup');
-const phoneGroup = document.getElementById('phoneGroup');
-const authForm = document.getElementById('authForm');
-const authSubmitBtn = document.getElementById('authSubmitBtn');
 
 const accountBanner = document.getElementById('accountBanner');
 const bannerName = document.getElementById('bannerName');
@@ -1599,22 +1591,11 @@ function renderBankFlow() {
   });
 }
 
-function setAuthMode(mode) {
-  authMode = mode;
-  const isRegister = mode === 'register';
-  authModalTitle.textContent = isRegister ? 'Crear cuenta' : 'Iniciar sesión';
-  authSubmitBtn.textContent = isRegister ? 'Crear y guardar' : 'Entrar';
-  tabLoginBtn.classList.toggle('active', !isRegister);
-  tabRegisterBtn.classList.toggle('active', isRegister);
-  nameGroup.classList.toggle('hidden', !isRegister);
-  phoneGroup.classList.toggle('hidden', !isRegister);
-}
-
 async function upsertProfile(user, extra = {}) {
   const payload = {
     id: user.id,
     email: user.email,
-    full_name: extra.full_name ?? user.user_metadata?.full_name ?? '',
+    full_name: extra.full_name ?? user.user_metadata?.full_name ?? user.user_metadata?.name ?? '',
     phone: extra.phone ?? user.user_metadata?.phone ?? '',
     username: extra.username ?? currentProfile?.username ?? '',
     bio: extra.bio ?? currentProfile?.bio ?? '',
@@ -1644,7 +1625,7 @@ function renderAccountUI() {
   window.currentProfile = currentProfile;
 
   if (!currentUser) { authBtnLabel.textContent = 'Acceder'; accountBanner.classList.add('hidden'); return; }
-  const fullName = currentProfile?.full_name || currentUser.user_metadata?.full_name || 'Cuenta';
+  const fullName = currentProfile?.full_name || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || 'Cuenta';
   const email = currentProfile?.email || currentUser.email || '-';
   const phone = currentProfile?.phone || currentUser.user_metadata?.phone || 'Sin teléfono';
   authBtnLabel.textContent = fullName.split(' ')[0];
@@ -1667,8 +1648,14 @@ supabaseClient.auth.onAuthStateChange(async (_event, session) => {
   currentUser = session?.user ?? null;
   window.currentUser = currentUser;
   profileSyncBlocked = false;
-  if (currentUser) await loadProfile(currentUser);
-  else { currentProfile = null; window.currentProfile = null; renderAccountUI(); }
+  if (currentUser) {
+    authModal?.classList.remove('open');
+    await loadProfile(currentUser);
+  } else {
+    currentProfile = null;
+    window.currentProfile = null;
+    renderAccountUI();
+  }
   loadMyOrders();
 });
 
@@ -1681,21 +1668,19 @@ async function initAuth() {
   loadMyOrders();
 }
 
-openAuthBtn.addEventListener('click', () => {
+openAuthBtn?.addEventListener('click', () => {
   if (window.CuentaUI) return window.CuentaUI.open(currentUser ? 'perfil' : 'login');
-  if (currentUser) openOverlay(profileModal); else { setAuthMode('login'); openOverlay(authModal); }
+  if (currentUser) openOverlay(profileModal); else openOverlay(authModal);
 });
-heroAuthBtn.addEventListener('click', () => {
-  if (window.CuentaUI) return window.CuentaUI.open(currentUser ? 'perfil' : 'register');
-  if (currentUser) openOverlay(profileModal); else { setAuthMode('register'); openOverlay(authModal); }
+heroAuthBtn?.addEventListener('click', () => {
+  if (window.CuentaUI) return window.CuentaUI.open(currentUser ? 'perfil' : 'login');
+  if (currentUser) openOverlay(profileModal); else openOverlay(authModal);
 });
-tabLoginBtn.addEventListener('click', () => setAuthMode('login'));
-tabRegisterBtn.addEventListener('click', () => setAuthMode('register'));
-openProfileBtn.addEventListener('click', () => {
+openProfileBtn?.addEventListener('click', () => {
   if (window.CuentaUI) return window.CuentaUI.open('perfil');
   openOverlay(profileModal);
 });
-logoutBtn.addEventListener('click', async () => {
+logoutBtn?.addEventListener('click', async () => {
   await supabaseClient.auth.signOut();
   currentUser = null;
   currentProfile = null;
@@ -1706,53 +1691,7 @@ logoutBtn.addEventListener('click', async () => {
   showToast('Sesión cerrada');
 });
 
-authForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const fullName = document.getElementById('authName').value.trim();
-  const email = document.getElementById('authEmail').value.trim();
-  const phone = document.getElementById('authPhone').value.trim();
-  const password = document.getElementById('authPassword').value;
-  authSubmitBtn.disabled = true;
-  try {
-    if (authMode === 'register') {
-      const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { full_name: fullName, phone } } });
-      if (error) throw error;
-      if (data.session?.user) {
-        currentUser = data.session.user;
-        window.currentUser = currentUser;
-        profileSyncBlocked = false;
-        currentProfile = await upsertProfile(currentUser, { full_name: fullName, phone });
-        window.currentProfile = currentProfile;
-        renderAccountUI();
-        authModal.classList.remove('open');
-        openOverlay(profileModal);
-        showToast('Cuenta guardada en Supabase');
-      } else {
-        closeOverlay(authModal);
-        alert('Revisa tu correo para confirmar la cuenta.');
-      }
-    } else {
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      currentUser = data.user;
-      window.currentUser = currentUser;
-      profileSyncBlocked = false;
-      await loadProfile(currentUser);
-      authModal.classList.remove('open');
-      openOverlay(profileModal);
-      showToast('Sesión iniciada');
-    }
-    authForm.reset();
-    loadMyOrders();
-  } catch (err) {
-    playSfx('order_rejected');
-    alert('Error: ' + err.message);
-  } finally {
-    authSubmitBtn.disabled = false;
-  }
-});
-
-profileForm.addEventListener('submit', async (e) => {
+profileForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!currentUser) return;
   const fullName = profileNameInput.value.trim();

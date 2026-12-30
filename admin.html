@@ -126,6 +126,7 @@
     }
     .btn-flat { background: var(--panel-2); padding: 0.38rem 0.68rem; font-size: 0.78rem; }
     .btn-flat.danger { color: #f8a5a5; border-color: rgba(240, 82, 82, 0.35); }
+    .btn-flat:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .admin-wrap { max-width: 1280px; margin: 1.5rem auto 4rem; padding: 0 1.25rem; }
     .admin-head {
@@ -318,6 +319,14 @@
         <p class="lead" id="adminSessionInfo" style="margin-top:0.2rem;font-size:0.88rem;">Acceso bloqueado. Inicia sesión con una cuenta de Google autorizada.</p>
       </div>
       <div class="head-actions">
+        <label class="filter-chip" style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;">
+          <input type="checkbox" id="autoTopupToggle" checked />
+          Auto-recarga Central One
+        </label>
+        <label class="filter-chip" style="display:inline-flex;align-items:center;gap:0.4rem;cursor:pointer;border-color:rgba(56,189,248,0.45);color:#7dd3fc;">
+          <input type="checkbox" id="dryRunToggle" checked />
+          Modo prueba (sin gastar)
+        </label>
         <button class="btn-flat" id="exportCsvBtn" type="button" style="display:none;">Exportar CSV</button>
         <button class="btn-solid" id="refreshBtn" type="button">Actualizar</button>
       </div>
@@ -688,6 +697,11 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_J8O2Be_Tvcj91QeAObeIHw_ksgCtTQs';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
+    const CENTRAL_ONE_WORKER_URL = 'https://soft-shadow-8f02.j43740411.workers.dev';
+    const AUTO_TOPUP_STORAGE_KEY = 'diamaxrbt_auto_topup_v1';
+    const DRY_RUN_STORAGE_KEY = 'diamaxrbt_dry_run_v1';
+    const GAME_PRODUCT_IDS = new Set(['ff', 'ml', 'roblox', 'bloodstrike', 'pubg']);
+
     const ALLOWED_ADMIN_EMAILS = [
       'gdpshubip@gmail.com',
       'rafaelbustamante655@gmail.com'
@@ -805,6 +819,7 @@
     let catalogCategoryFilter = 'all';
     let activeTab = 'orders';
     let toastTimer = null;
+    const inflightOrders = new Set();
 
     const tbody = document.getElementById('ordersTbody');
     const promosTbody = document.getElementById('promosTbody');
@@ -827,12 +842,27 @@
     const promosSection = document.getElementById('promosSection');
     const banksSection = document.getElementById('banksSection');
     const verifySection = document.getElementById('verifySection');
+    const autoTopupToggle = document.getElementById('autoTopupToggle');
+    const dryRunToggle = document.getElementById('dryRunToggle');
     const tabOrdersBtn = document.getElementById('tabOrdersBtn');
     const tabCatalogBtn = document.getElementById('tabCatalogBtn');
     const tabPromosBtn = document.getElementById('tabPromosBtn');
     const tabBanksBtn = document.getElementById('tabBanksBtn');
     const tabVerifyBtn = document.getElementById('tabVerifyBtn');
     const catalogEditorList = document.getElementById('catalogEditorList');
+
+    autoTopupToggle.checked = localStorage.getItem(AUTO_TOPUP_STORAGE_KEY) !== 'false';
+    dryRunToggle.checked = localStorage.getItem(DRY_RUN_STORAGE_KEY) !== 'false';
+
+    autoTopupToggle.addEventListener('change', () => {
+      localStorage.setItem(AUTO_TOPUP_STORAGE_KEY, String(autoTopupToggle.checked));
+      showToast(autoTopupToggle.checked ? 'Auto-recarga activada' : 'Auto-recarga desactivada');
+    });
+
+    dryRunToggle.addEventListener('change', () => {
+      localStorage.setItem(DRY_RUN_STORAGE_KEY, String(dryRunToggle.checked));
+      showToast(dryRunToggle.checked ? 'Modo prueba activado (no gasta saldo)' : 'Modo real activado (gasta saldo)');
+    });
 
     const promoForm = document.getElementById('promoForm');
     const promoEditId = document.getElementById('promoEditId');
@@ -879,7 +909,7 @@
       toastEl.textContent = msg;
       toastEl.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
     }
 
     function setAuthError(msg) {
@@ -914,6 +944,11 @@
 
     function isTransferOrder(o) {
       return String(o?.payment_method || '').toLowerCase().includes('transferencia');
+    }
+
+    function isGameOrder(order) {
+      const items = Array.isArray(order?.items) ? order.items : [];
+      return items.some((it) => GAME_PRODUCT_IDS.has(String(it?.productId || '').toLowerCase()));
     }
 
     function escapeHtml(str) {
@@ -1111,6 +1146,7 @@
           : '';
         const codeText = String(o.order_code || o.id || '');
         const firstPlayerId = extractFirstOrderPlayerId(o);
+        const busy = inflightOrders.has(String(o.id));
 
         return `
           <tr data-id="${escapeHtml(o.id)}">
@@ -1130,10 +1166,10 @@
             </td>
             <td>
               <div class="row-actions" style="margin-bottom:0.4rem;">
-                <button type="button" class="btn-flat" data-act="pagado" data-id="${escapeHtml(o.id)}">Aceptar</button>
-                <button type="button" class="btn-flat danger" data-act="rechazado" data-id="${escapeHtml(o.id)}">Rechazar</button>
-                <button type="button" class="btn-flat" data-act="pendiente" data-id="${escapeHtml(o.id)}">Pendiente</button>
-                <button type="button" class="btn-flat" data-save-note="${escapeHtml(o.id)}">Nota</button>
+                <button type="button" class="btn-flat" ${busy ? 'disabled' : ''} data-act="pagado" data-id="${escapeHtml(o.id)}">${busy ? 'Enviando...' : 'Aceptar'}</button>
+                <button type="button" class="btn-flat danger" ${busy ? 'disabled' : ''} data-act="rechazado" data-id="${escapeHtml(o.id)}">Rechazar</button>
+                <button type="button" class="btn-flat" ${busy ? 'disabled' : ''} data-act="pendiente" data-id="${escapeHtml(o.id)}">Pendiente</button>
+                <button type="button" class="btn-flat" ${busy ? 'disabled' : ''} data-save-note="${escapeHtml(o.id)}">Nota</button>
               </div>
               <input type="text" class="note-input" data-note-id="${escapeHtml(o.id)}" value="${escapeHtml(o.admin_note || '')}" placeholder="Nota o motivo..." />
             </td>
@@ -1211,21 +1247,88 @@
       await loadOrders();
     }
 
+    async function dispatchCentralOneOrder(order, accessToken, dryRun) {
+      const baseUrl = CENTRAL_ONE_WORKER_URL.replace(/\/+$/, '');
+      const res = await fetch(`${baseUrl}/api/dispatch-order`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({
+          order_id: order.id,
+          order_code: order.order_code,
+          items: order.items || [],
+          dry_run: Boolean(dryRun)
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data?.error || data?.message || `Worker error ${res.status}`);
+      }
+      return data;
+    }
+
     async function updateOrderStatus(id, status) {
       if (!ensureUnlockedOrPrompt()) return;
-      const noteInput = tbody.querySelector(`input[data-note-id="${CSS.escape(id)}"]`);
-      const admin_note = noteInput ? noteInput.value.trim() : '';
+      const key = String(id);
+      if (inflightOrders.has(key)) return;
 
-      const { error } = await supabaseClient
-        .from('orders')
-        .update({ status, admin_note, updated_at: new Date().toISOString() })
-        .eq('id', id);
+      const order = orders.find((o) => String(o.id) === key);
+      if (!order) return;
 
-      if (error) return alert('Error al actualizar pedido: ' + error.message);
+      const noteInput = tbody.querySelector(`input[data-note-id="${CSS.escape(key)}"]`);
+      let admin_note = noteInput ? noteInput.value.trim() : '';
 
-      const label = status === 'pagado' ? 'ACEPTADO / PAGADO' : status.toUpperCase();
-      showToast(`Pedido ${label}`);
-      await loadOrders();
+      inflightOrders.add(key);
+      renderTable();
+
+      try {
+        const isDryRun = Boolean(dryRunToggle.checked);
+        let topupRef = '';
+
+        if (status === 'pagado' && autoTopupToggle.checked && isGameOrder(order)) {
+          const { data: sessionData } = await supabaseClient.auth.getSession();
+          const token = sessionData?.session?.access_token;
+          if (!token) throw new Error('Sesión expirada. Vuelve a iniciar con Google.');
+
+          showToast(isDryRun ? 'Probando Central One (sin gastar)...' : 'Enviando recarga a Central One...');
+          const topup = await dispatchCentralOneOrder(order, token, isDryRun);
+          const ref = topup?.provider_order_id || topup?.id || 'OK';
+          topupRef = isDryRun ? `SIMULACION_CO:${ref}` : `CO:${ref}`;
+          if (!admin_note.includes(topupRef)) {
+            admin_note = admin_note ? `${admin_note} · ${topupRef}` : topupRef;
+          }
+        }
+
+        const nextStatus = (status === 'pagado' && isDryRun) ? 'pendiente' : status;
+        const { error } = await supabaseClient
+          .from('orders')
+          .update({ status: nextStatus, admin_note, updated_at: new Date().toISOString() })
+          .eq('id', id);
+
+        if (error) throw new Error(error.message);
+
+        if (status === 'pagado' && isDryRun) {
+          showToast(`Prueba OK (${topupRef}) — pedido sigue PENDIENTE`);
+        } else {
+          const label = status === 'pagado' ? 'ACEPTADO / PAGADO' : status.toUpperCase();
+          showToast(`Pedido ${label}`);
+        }
+        await loadOrders();
+      } catch (err) {
+        const failNote = `ERROR_CO: ${err.message || 'fallo'}`;
+        await supabaseClient
+          .from('orders')
+          .update({ admin_note: admin_note ? `${admin_note} | ${failNote}` : failNote, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        alert(`No se pudo completar la acción: ${err.message}`);
+        await loadOrders();
+      } finally {
+        inflightOrders.delete(key);
+        renderTable();
+      }
     }
 
     async function loadOrders() {

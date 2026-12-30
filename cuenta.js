@@ -3,11 +3,23 @@
   const STYLE_ID = 'cuentaSubModalStyle';
   const STORAGE_ORDERS_KEY = 'mitadpay_my_orders_v1';
   const STORAGE_IDS_KEY = 'mitadpay_saved_player_ids_v1';
+  const RECEIPTS_LOCAL_KEY = 'mitadpay_transfer_receipts_v1';
+
+  // Credenciales Cloudinary (alineadas con app.js)
+  const CLOUDINARY_CLOUD_NAME =
+    window.CLOUDINARY_CLOUD_NAME ||
+    (typeof window.cloudinaryCloudName === 'string' ? window.cloudinaryCloudName : '') ||
+    'dahwsdlhq';
+  const CLOUDINARY_UPLOAD_PRESET =
+    window.CLOUDINARY_UPLOAD_PRESET ||
+    (typeof window.cloudinaryUploadPreset === 'string' ? window.cloudinaryUploadPreset : '') ||
+    'music_unsigned';
+  const CLOUDINARY_FOLDER = 'mitadpay/transferencias';
 
   // Ajuste para catálogo económico (tope de referencia $0.75)
   const MAX_LOW_PRICE_USD = 0.75;
   const LOW_PRICE_MIN_PTS = 10; // Piso por pedido aceptado <= $0.75 para no frenar el Nivel 1
-  const LOW_PRICE_BONUS_MULT = 1; // 1 = sin extra extra; sube a 1.5 o 2 si quieres acelerar
+  const LOW_PRICE_BONUS_MULT = 1; // 1 = sin extra; sube a 1.5 o 2 si quieres acelerar
 
   const LEVEL_TIERS = [
     {
@@ -52,6 +64,8 @@
   let authMode = 'login';
   let editingProfile = false;
   let ordersCache = [];
+  let authListenerBound = false;
+  const receiptDrafts = new Map(); // orderKey -> { file, previewUrl }
 
   function esc(str) {
     return String(str ?? '')
@@ -79,6 +93,72 @@
 
   function playSound(name) {
     if (typeof window.playSfx === 'function') window.playSfx(name);
+  }
+
+  function clearReceiptDrafts() {
+    for (const draft of receiptDrafts.values()) {
+      if (draft?.previewUrl) {
+        try { URL.revokeObjectURL(draft.previewUrl); } catch {}
+      }
+    }
+    receiptDrafts.clear();
+  }
+
+  function getLocalReceiptsMap() {
+    try { return JSON.parse(localStorage.getItem(RECEIPTS_LOCAL_KEY) || '{}'); } catch { return {}; }
+  }
+
+  function saveLocalReceipt(orderCode, dataUrl) {
+    if (!orderCode || !dataUrl) return;
+    try {
+      const map = getLocalReceiptsMap();
+      map[String(orderCode)] = dataUrl;
+      localStorage.setItem(RECEIPTS_LOCAL_KEY, JSON.stringify(map));
+    } catch {}
+  }
+
+  function hasOrderReceipt(order) {
+    if (!order) return false;
+    if (order.receipt_url) return true;
+    const note = String(order.admin_note || '');
+    if (/https?:\/\/res\.cloudinary\.com\/\S+/i.test(note)) return true;
+    const code = String(order.order_code || '');
+    return Boolean(code && getLocalReceiptsMap()[code]);
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadReceiptToCloudinary(file, order) {
+    const orderCode = String(order?.order_code || order?.id || 'pedido').replace(/[^a-zA-Z0-9_-]/g, '');
+
+    if (CLOUDINARY_CLOUD_NAME && CLOUDINARY_UPLOAD_PRESET) {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+      formData.append('folder', CLOUDINARY_FOLDER);
+      formData.append('public_id', `${orderCode}-factura-${Date.now()}`);
+
+      const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUDINARY_CLOUD_NAME)}/image/upload`;
+      const res = await fetch(endpoint, { method: 'POST', body: formData });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && (data.secure_url || data.url)) {
+        const url = data.secure_url || data.url;
+        saveLocalReceipt(order.order_code || order.id, url);
+        return { url, storage: 'cloudinary' };
+      }
+      throw new Error(data?.error?.message || `Cloudinary ${res.status}`);
+    }
+
+    const dataUrl = await fileToDataUrl(file);
+    saveLocalReceipt(order.order_code || order.id, dataUrl);
+    return { url: dataUrl, storage: 'local' };
   }
 
   function normalizeOrderStatus(st) {
@@ -334,12 +414,150 @@
       }
       #${MODAL_ID} .c-tier-card.is-unlocked { border-color: rgba(56, 229, 141, 0.5); box-shadow: inset 0 0 0 1px rgba(56, 229, 141, 0.18); }
       #${MODAL_ID} .c-tier-card ul { margin: 0.45rem 0 0; padding-left: 1rem; display: grid; gap: 0.25rem; color: #cbd5e1; }
+      #${MODAL_ID} .c-google-btn {
+        width: 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        padding: 0.72rem 1rem;
+        border-radius: 10px;
+        border: 1px solid rgba(226, 232, 240, 0.28);
+        background: #ffffff;
+        color: #0f172a;
+        font-weight: 700;
+        font-size: 0.88rem;
+        cursor: pointer;
+        transition: transform 0.12s ease, opacity 0.15s ease;
+      }
+      #${MODAL_ID} .c-google-btn:hover:not(:disabled) { opacity: 0.95; transform: translateY(-1px); }
+      #${MODAL_ID} .c-google-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+      #${MODAL_ID} .c-divider {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        color: #94a3b8;
+        font-size: 0.74rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin: 0.2rem 0;
+      }
+      #${MODAL_ID} .c-divider::before,
+      #${MODAL_ID} .c-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: rgba(148, 163, 184, 0.2);
+      }
     `;
     document.head.appendChild(style);
   }
 
+  async function signInWithGoogle() {
+    const sb = getSupabase();
+    if (!sb) {
+      toast('Supabase no está disponible');
+      return;
+    }
+
+    const msgEl = document.getElementById('cAuthMsg');
+    const googleBtn = document.getElementById('cGoogleAuthBtn');
+    if (googleBtn) googleBtn.disabled = true;
+    if (msgEl) {
+      msgEl.style.color = '#94a3b8';
+      msgEl.textContent = 'Redirigiendo a Google…';
+    }
+
+    try {
+      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          queryParams: {
+            prompt: 'select_account'
+          }
+        }
+      });
+      if (error) throw error;
+    } catch (err) {
+      playSound('order_rejected');
+      if (googleBtn) googleBtn.disabled = false;
+      if (msgEl) {
+        msgEl.style.color = '#f87171';
+        msgEl.textContent = err.message || 'No se pudo iniciar sesión con Google.';
+      }
+    }
+  }
+
+  async function syncGoogleProfileIfNeeded(user) {
+    const sb = getSupabase();
+    if (!sb || !user?.id) return;
+    try {
+      const { data: existing } = await sb
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      const fullName =
+        existing?.full_name ||
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        '';
+
+      const payload = {
+        id: user.id,
+        email: user.email || existing?.email || '',
+        full_name: fullName,
+        phone: existing?.phone || user.user_metadata?.phone || '',
+        username: existing?.username || '',
+        bio: existing?.bio || '',
+        banner_color: existing?.banner_color || '#38e58d',
+        updated_at: new Date().toISOString()
+      };
+
+      const { data } = await sb
+        .from('profiles')
+        .upsert(payload, { onConflict: 'id' })
+        .select()
+        .maybeSingle();
+
+      window.currentProfile = data || existing || payload;
+      if (typeof window.renderAccountUI === 'function') window.renderAccountUI();
+    } catch {}
+  }
+
+  function bindAuthListener() {
+    if (authListenerBound) return;
+    const sb = getSupabase();
+    if (!sb?.auth?.onAuthStateChange) return;
+    authListenerBound = true;
+
+    sb.auth.onAuthStateChange(async (event, session) => {
+      const user = session?.user || null;
+      window.currentUser = user;
+
+      if (user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+        await syncGoogleProfileIfNeeded(user);
+        await fetchUserOrders();
+        const modal = document.getElementById(MODAL_ID);
+        if (modal?.classList.contains('open')) {
+          syncHeaderSummary(modal);
+          if (activeTab === 'login' || activeTab === 'register' || activeTab === 'perfil') {
+            renderCuentaView('perfil');
+          }
+        }
+      } else if (!user && event === 'SIGNED_OUT') {
+        window.currentProfile = null;
+        if (typeof window.renderAccountUI === 'function') window.renderAccountUI();
+      }
+    });
+  }
+
   function ensureModalDom() {
     injectModalStyles();
+    bindAuthListener();
     let modal = document.getElementById(MODAL_ID);
     if (modal) return modal;
 
@@ -479,7 +697,7 @@
     const orders = ordersCache.length ? ordersCache : (window.myOrders || []);
     const stats = computeLevelStats(orders);
 
-    const fullName = profile?.full_name || user?.user_metadata?.full_name || 'Mi cuenta';
+    const fullName = profile?.full_name || user?.user_metadata?.full_name || user?.user_metadata?.name || 'Mi cuenta';
     const email = user?.email || 'Inicia sesión para gestionar tu cuenta';
     const accent = profile?.banner_color || '#38e58d';
     const initials = fullName.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'DR';
@@ -514,6 +732,18 @@
     const isRegister = authMode === 'register';
     body.innerHTML = `
       <div class="c-section">
+        <button type="button" class="c-google-btn" id="cGoogleAuthBtn">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/>
+            <path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/>
+            <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/>
+            <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+          </svg>
+          <span>Continuar con Google</span>
+        </button>
+
+        <div class="c-divider">o con correo y contraseña</div>
+
         <div class="seg-control" style="margin-bottom:0.85rem;">
           <button type="button" class="seg-btn ${!isRegister ? 'active' : ''}" id="cAuthLoginTab">Iniciar sesión</button>
           <button type="button" class="seg-btn ${isRegister ? 'active' : ''}" id="cAuthRegTab">Crear cuenta</button>
@@ -528,6 +758,7 @@
         </form>
       </div>
     `;
+    body.querySelector('#cGoogleAuthBtn')?.addEventListener('click', signInWithGoogle);
     body.querySelector('#cAuthLoginTab')?.addEventListener('click', () => { authMode = 'login'; renderCuentaView('login'); });
     body.querySelector('#cAuthRegTab')?.addEventListener('click', () => { authMode = 'register'; renderCuentaView('register'); });
     body.querySelector('#cAuthForm')?.addEventListener('submit', async (e) => {
@@ -567,7 +798,7 @@
     const user = getCurrentUser();
     const profile = getCurrentProfile() || {};
     const stats = computeLevelStats(ordersCache.length ? ordersCache : (window.myOrders || []));
-    const fullName = profile.full_name || user.user_metadata?.full_name || 'Sin nombre';
+    const fullName = profile.full_name || user.user_metadata?.full_name || user.user_metadata?.name || 'Sin nombre';
     const phone = profile.phone || user.user_metadata?.phone || '—';
     const username = profile.username ? `@${profile.username}` : '—';
     const bio = profile.bio || '—';
@@ -684,25 +915,140 @@
           ${orders.length ? orders.map((o) => {
             const st = normalizeOrderStatus(o.status);
             const orderPts = computeOrderPoints(o);
+            const orderKey = String(o.id ?? o.order_code);
             const items = Array.isArray(o.items) ? o.items.map((it) => `${esc(it.productName || 'Item')} (${esc(it.planName || '')})`).join(', ') : 'Pedido';
+            const missingInvoice = !st.isAccepted && st.label === 'PENDIENTE' && !hasOrderReceipt(o);
+            const draft = receiptDrafts.get(orderKey);
+
             return `
-              <div class="c-id-card">
-                <div>
-                  <strong class="mono">${esc(o.order_code || o.id)}</strong>
-                  <div style="font-size:0.82rem;color:#cbd5e1;">${items}</div>
-                  <small style="color:#94a3b8;">${esc(o.payment_method || '—')}${st.isAccepted ? ` · +${orderPts} PTS` : ''}</small>
+              <div class="c-id-card" style="flex-direction:column;align-items:stretch;gap:0.55rem;" data-order-key="${esc(orderKey)}">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;">
+                  <div>
+                    <strong class="mono">${esc(o.order_code || o.id)}</strong>
+                    <div style="font-size:0.82rem;color:#cbd5e1;">${items}</div>
+                    <small style="color:#94a3b8;">${esc(o.payment_method || '—')}${st.isAccepted ? ` · +${orderPts} PTS` : ''}</small>
+                  </div>
+                  <div style="text-align:right;">
+                    <div class="mono" style="font-weight:700;margin-bottom:0.25rem;">$${Number(o.total_usd || 0).toFixed(2)}</div>
+                    <span class="st-badge ${st.cls}">${st.label}</span>
+                  </div>
                 </div>
-                <div style="text-align:right;">
-                  <div class="mono" style="font-weight:700;margin-bottom:0.25rem;">$${Number(o.total_usd || 0).toFixed(2)}</div>
-                  <span class="st-badge ${st.cls}">${st.label}</span>
-                </div>
+
+                ${missingInvoice ? `
+                  <div style="border-top:1px solid rgba(148,163,184,0.14);padding-top:0.55rem;display:flex;flex-direction:column;gap:0.5rem;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+                      <small style="color:#fbbf24;">Pedido pendiente sin factura/comprobante.</small>
+                      <label class="btn-flat" style="cursor:pointer;margin:0;">
+                        Subir factura
+                        <input type="file" accept="image/*" class="c-invoice-input" data-order-key="${esc(orderKey)}" style="display:none;" />
+                      </label>
+                    </div>
+
+                    ${draft ? `
+                      <div style="background:#090e17;border:1px solid rgba(148,163,184,0.22);border-radius:8px;padding:0.55rem;display:flex;flex-direction:column;gap:0.45rem;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                          <small class="mono" style="color:#cbd5e1;">Vista previa: ${esc(draft.file.name)}</small>
+                          <button type="button" class="btn-ghost c-invoice-clear" data-order-key="${esc(orderKey)}">Quitar</button>
+                        </div>
+                        <img src="${esc(draft.previewUrl)}" alt="Vista previa de factura" style="max-height:190px;width:100%;object-fit:contain;border-radius:6px;border:1px solid rgba(148,163,184,0.18);" />
+                        <button type="button" class="btn-solid c-invoice-send" data-order-key="${esc(orderKey)}">Enviar factura a Cloudinary</button>
+                      </div>
+                    ` : ''}
+                    <small class="c-invoice-msg" data-order-key="${esc(orderKey)}" style="color:#94a3b8;"></small>
+                  </div>
+                ` : ''}
               </div>
             `;
           }).join('') : '<p style="color:#94a3b8;">Aún no tienes pedidos registrados.</p>'}
         </div>
       </div>
     `;
-    body.querySelector('#cOpenFullPaymentsBtn')?.addEventListener('click', () => { closeCuentaModal(); document.getElementById('openPaymentsBtn')?.click(); });
+
+    body.querySelector('#cOpenFullPaymentsBtn')?.addEventListener('click', () => {
+      closeCuentaModal();
+      document.getElementById('openPaymentsBtn')?.click();
+    });
+
+    body.querySelectorAll('.c-invoice-input').forEach((input) => {
+      input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          toast('Selecciona una imagen válida');
+          return;
+        }
+        if (file.size > 6 * 1024 * 1024) {
+          toast('La imagen supera los 6 MB');
+          return;
+        }
+        const key = input.dataset.orderKey;
+        const prev = receiptDrafts.get(key);
+        if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+        receiptDrafts.set(key, { file, previewUrl: URL.createObjectURL(file) });
+        renderPagosTab(body);
+      });
+    });
+
+    body.querySelectorAll('.c-invoice-clear').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.orderKey;
+        const prev = receiptDrafts.get(key);
+        if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
+        receiptDrafts.delete(key);
+        renderPagosTab(body);
+      });
+    });
+
+    body.querySelectorAll('.c-invoice-send').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const key = btn.dataset.orderKey;
+        const draft = receiptDrafts.get(key);
+        const order = orders.find((o) => String(o.id ?? o.order_code) === String(key));
+        const msgEl = body.querySelector(`.c-invoice-msg[data-order-key="${CSS.escape(key)}"]`);
+        if (!draft || !order) return;
+
+        btn.disabled = true;
+        if (msgEl) {
+          msgEl.style.color = '#94a3b8';
+          msgEl.textContent = 'Subiendo factura a Cloudinary…';
+        }
+
+        try {
+          const uploaded = await uploadReceiptToCloudinary(draft.file, order);
+          const sb = getSupabase();
+          if (sb && order.id != null) {
+            const payload = uploaded.storage === 'cloudinary'
+              ? {
+                  receipt_url: uploaded.url,
+                  admin_note: [order.admin_note, `EN VERIFICACIÓN · ${uploaded.url}`].filter(Boolean).join(' · '),
+                  updated_at: new Date().toISOString()
+                }
+              : { updated_at: new Date().toISOString() };
+
+            const { error } = await sb.from('orders').update(payload).eq('id', order.id);
+            if (error && !/receipt_url/i.test(error.message)) throw error;
+            if (error && /receipt_url/i.test(error.message)) {
+              const nextNote = [order.admin_note, `EN VERIFICACIÓN · ${uploaded.url}`].filter(Boolean).join(' · ');
+              const { error: noteErr } = await sb.from('orders').update({ admin_note: nextNote, updated_at: new Date().toISOString() }).eq('id', order.id);
+              if (noteErr) throw noteErr;
+            }
+          }
+
+          if (draft.previewUrl) URL.revokeObjectURL(draft.previewUrl);
+          receiptDrafts.delete(key);
+          playSound('order_created');
+          toast('Factura enviada');
+          await renderPagosTab(body);
+        } catch (err) {
+          playSound('order_rejected');
+          if (msgEl) {
+            msgEl.style.color = '#f87171';
+            msgEl.textContent = err.message || 'No se pudo enviar la factura.';
+          }
+          btn.disabled = false;
+        }
+      });
+    });
   }
 
   async function renderIdsTab(body) {
@@ -799,6 +1145,7 @@
   }
 
   function closeCuentaModal() {
+    clearReceiptDrafts();
     const modal = document.getElementById(MODAL_ID);
     if (!modal) return;
     modal.setAttribute('aria-hidden', 'true');
@@ -817,5 +1164,10 @@
     });
   });
 
-  window.CuentaUI = { open: openCuentaModal, close: closeCuentaModal, render: renderCuentaView };
+  window.CuentaUI = {
+    open: openCuentaModal,
+    close: closeCuentaModal,
+    render: renderCuentaView,
+    signInWithGoogle
+  };
 })();

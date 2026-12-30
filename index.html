@@ -60,23 +60,6 @@
     }
     .btn-google:hover { opacity: 0.94; }
     .btn-google:active { transform: scale(0.99); }
-    .auth-divider {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      color: var(--muted);
-      font-size: 0.76rem;
-      margin: 0.85rem 0 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .auth-divider::before,
-    .auth-divider::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: var(--line);
-    }
 
     .verify-result-card {
       margin-top: 0.85rem;
@@ -299,7 +282,7 @@
             </p>
             <div class="hero-actions">
               <a href="#catalog" class="btn-solid">Ver catálogo</a>
-              <button type="button" class="btn-ghost" id="heroAuthBtn">Crear cuenta</button>
+              <button type="button" class="btn-ghost" id="heroAuthBtn">Acceder con Google</button>
             </div>
           </div>
 
@@ -329,7 +312,7 @@
               <span>Saldo normal o paquete</span>
               <span class="mono">→</span>
             </button>
-            <button type="button" class="feed-btn" data-detail="Al registrarte con correo, contraseña y teléfono se crea tu fila en profiles.">
+            <button type="button" class="feed-btn" data-detail="Al iniciar sesión con Google se crea y sincroniza tu fila en profiles.">
               <span>Perfil en Supabase</span>
               <span class="mono">→</span>
             </button>
@@ -448,6 +431,7 @@
     </div>
   </div>
 
+  <!-- Modal Acceso con Google (sin formulario) -->
   <div class="backdrop" id="authModal" role="dialog" aria-modal="true">
     <div class="dialog">
       <div class="dialog-head">
@@ -455,32 +439,10 @@
         <button class="x-btn" id="closeAuthBtn" type="button" aria-label="Cerrar">×</button>
       </div>
 
-      <div class="seg-control">
-        <button type="button" class="seg-btn active" id="tabLoginBtn">Entrar</button>
-        <button type="button" class="seg-btn" id="tabRegisterBtn">Crear cuenta</button>
-      </div>
+      <p class="lead" style="font-size:0.88rem;margin-bottom:1rem;">
+        Inicia sesión con tu cuenta de Google para sincronizar tu perfil y tus pedidos.
+      </p>
 
-      <form id="authForm">
-        <div class="field hidden" id="nameGroup">
-          <label for="authName">Nombre completo</label>
-          <input type="text" id="authName" placeholder="Ej. Mateo Andrade" />
-        </div>
-        <div class="field">
-          <label for="authEmail">Correo electrónico</label>
-          <input type="email" id="authEmail" required placeholder="correo@ejemplo.com" />
-        </div>
-        <div class="field hidden" id="phoneGroup">
-          <label for="authPhone">Teléfono (Ecuador)</label>
-          <input type="tel" id="authPhone" placeholder="0991234567" />
-        </div>
-        <div class="field">
-          <label for="authPassword">Contraseña</label>
-          <input type="password" id="authPassword" required minlength="6" placeholder="Mínimo 6 caracteres" />
-        </div>
-        <button class="btn-solid full" id="authSubmitBtn" type="submit">Continuar</button>
-      </form>
-
-      <div class="auth-divider"><span>o continúa con</span></div>
       <button class="btn-google" id="googleSignInBtn" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-9.37z"/>
