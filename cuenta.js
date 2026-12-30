@@ -18,8 +18,8 @@
 
   // Ajuste para catálogo económico (tope de referencia $0.75)
   const MAX_LOW_PRICE_USD = 0.75;
-  const LOW_PRICE_MIN_PTS = 10; // Piso por pedido aceptado <= $0.75 para no frenar el Nivel 1
-  const LOW_PRICE_BONUS_MULT = 1; // 1 = sin extra; sube a 1.5 o 2 si quieres acelerar
+  const LOW_PRICE_MIN_PTS = 10;
+  const LOW_PRICE_BONUS_MULT = 1;
 
   const LEVEL_TIERS = [
     {
@@ -65,7 +65,8 @@
   let editingProfile = false;
   let ordersCache = [];
   let authListenerBound = false;
-  const receiptDrafts = new Map(); // orderKey -> { file, previewUrl }
+  let lastAuthError = '';
+  const receiptDrafts = new Map();
 
   function esc(str) {
     return String(str ?? '')
@@ -93,6 +94,15 @@
 
   function playSound(name) {
     if (typeof window.playSfx === 'function') window.playSfx(name);
+  }
+
+  function notifyHeaderUI() {
+    if (typeof window.renderAccountUI === 'function') {
+      try { window.renderAccountUI(); } catch {}
+    }
+    window.dispatchEvent(new CustomEvent('cuenta:auth-changed', {
+      detail: { user: window.currentUser || null, profile: window.currentProfile || null }
+    }));
   }
 
   function clearReceiptDrafts() {
@@ -225,9 +235,7 @@
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_IDS_KEY) || '[]');
       return Array.isArray(raw) ? raw : [];
-    } catch {
-      return [];
-    }
+    } catch { return []; }
   }
 
   function saveLocalId(entry) {
@@ -236,9 +244,7 @@
       (x) => !(String(x.game) === String(entry.game) && String(x.player_id) === String(entry.player_id))
     );
     const next = [entry, ...filtered].slice(0, 30);
-    try {
-      localStorage.setItem(STORAGE_IDS_KEY, JSON.stringify(next));
-    } catch {}
+    try { localStorage.setItem(STORAGE_IDS_KEY, JSON.stringify(next)); } catch {}
     return next;
   }
 
@@ -246,9 +252,7 @@
     const next = getLocalSavedIds().filter(
       (x) => !(String(x.game) === String(game) && String(x.player_id) === String(playerId))
     );
-    try {
-      localStorage.setItem(STORAGE_IDS_KEY, JSON.stringify(next));
-    } catch {}
+    try { localStorage.setItem(STORAGE_IDS_KEY, JSON.stringify(next)); } catch {}
     return next;
   }
 
@@ -258,199 +262,71 @@
     style.id = STYLE_ID;
     style.textContent = `
       #${MODAL_ID} {
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 0.9rem;
-        background: rgba(4, 8, 15, 0.82);
-        backdrop-filter: blur(8px);
+        position: fixed; inset: 0; z-index: 9999; display: none;
+        align-items: center; justify-content: center; padding: 0.9rem;
+        background: rgba(4, 8, 15, 0.82); backdrop-filter: blur(8px);
       }
-      #${MODAL_ID}.open {
-        display: flex !important;
-      }
+      #${MODAL_ID}.open { display: flex !important; }
       #${MODAL_ID} .cuenta-shell {
-        position: relative;
-        width: min(760px, 96vw);
-        max-height: 92vh;
-        overflow-y: auto;
-        overflow-x: hidden;
-        background: #0d131d;
-        color: #eef3f9;
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        border-radius: 16px;
-        padding: 1.15rem 1.2rem 1.25rem;
-        box-shadow: 0 26px 70px rgba(0, 0, 0, 0.65);
-        display: flex;
-        flex-direction: column;
-        gap: 0.85rem;
+        position: relative; width: min(760px, 96vw); max-height: 92vh;
+        overflow-y: auto; overflow-x: hidden; background: #0d131d; color: #eef3f9;
+        border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 16px;
+        padding: 1.15rem 1.2rem 1.25rem; box-shadow: 0 26px 70px rgba(0, 0, 0, 0.65);
+        display: flex; flex-direction: column; gap: 0.85rem;
       }
-      #${MODAL_ID} .c-topbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        flex-wrap: wrap;
-        flex-shrink: 0;
-      }
-      #${MODAL_ID} .c-user {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-      }
+      #${MODAL_ID} .c-topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; flex-shrink: 0; }
+      #${MODAL_ID} .c-user { display: flex; align-items: center; gap: 0.75rem; }
       #${MODAL_ID} .c-avatar {
-        width: 48px;
-        height: 48px;
-        border-radius: 12px;
-        display: grid;
-        place-items: center;
-        font-weight: 700;
-        font-size: 1rem;
-        color: #06120c;
-        background: var(--c-accent, #38e58d);
-        border: 2px solid rgba(148, 163, 184, 0.35);
-        flex-shrink: 0;
-        transition: box-shadow 0.2s ease, border-color 0.2s ease;
+        width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center;
+        font-weight: 700; font-size: 1rem; color: #06120c; background: var(--c-accent, #38e58d);
+        border: 2px solid rgba(148, 163, 184, 0.35); flex-shrink: 0;
       }
-      #${MODAL_ID} .c-avatar.c-frame-bronze {
-        border-color: #d97706;
-        box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.35), 0 0 14px rgba(217, 119, 6, 0.3);
-      }
-      #${MODAL_ID} .c-avatar.c-frame-silver {
-        border-color: #e2e8f0;
-        box-shadow: 0 0 0 2px rgba(226, 232, 240, 0.55), 0 0 18px rgba(186, 230, 253, 0.55);
-      }
-      #${MODAL_ID} .c-avatar.c-frame-gold {
-        border-color: #fbbf24;
-        box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.75), 0 0 22px rgba(245, 158, 11, 0.7);
-      }
+      #${MODAL_ID} .c-avatar.c-frame-bronze { border-color: #d97706; box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.35), 0 0 14px rgba(217, 119, 6, 0.3); }
+      #${MODAL_ID} .c-avatar.c-frame-silver { border-color: #e2e8f0; box-shadow: 0 0 0 2px rgba(226, 232, 240, 0.55), 0 0 18px rgba(186, 230, 253, 0.55); }
+      #${MODAL_ID} .c-avatar.c-frame-gold { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.75), 0 0 22px rgba(245, 158, 11, 0.7); }
       #${MODAL_ID} .c-user-title { font-weight: 700; font-size: 1rem; line-height: 1.2; }
       #${MODAL_ID} .c-user-sub { font-size: 0.8rem; color: #94a3b8; }
       #${MODAL_ID} .c-top-actions { display: flex; align-items: center; gap: 0.45rem; }
-      #${MODAL_ID} .c-pill {
-        background: rgba(15, 23, 42, 0.9);
-        border: 1px solid rgba(148, 163, 184, 0.25);
-        color: #38e58d;
-        border-radius: 999px;
-        padding: 0.34rem 0.72rem;
-        font-size: 0.78rem;
-        font-weight: 700;
-      }
-      #${MODAL_ID} .c-icon-btn {
-        width: 36px; height: 36px; border-radius: 10px;
-        border: 1px solid rgba(148, 163, 184, 0.24);
-        background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
-        cursor: pointer; font-size: 1.05rem; display: grid; place-items: center;
-      }
-      #${MODAL_ID} .c-icon-btn:hover { border-color: #38e58d; color: #38e58d; }
-      #${MODAL_ID} .c-level-card {
-        flex-shrink: 0;
-        background: linear-gradient(180deg, rgba(18, 28, 42, 0.95), rgba(13, 19, 29, 0.95));
-        border: 1px solid rgba(148, 163, 184, 0.18);
-        border-radius: 12px; padding: 0.75rem 0.9rem;
-      }
-      #${MODAL_ID} .c-level-head {
-        display: flex; justify-content: space-between; align-items: center;
-        font-size: 0.82rem; margin-bottom: 0.45rem; gap: 0.5rem; flex-wrap: wrap;
-      }
-      #${MODAL_ID} .c-level-bar {
-        height: 8px; border-radius: 999px;
-        background: rgba(148, 163, 184, 0.18); overflow: hidden;
-      }
-      #${MODAL_ID} .c-level-fill {
-        height: 100%; border-radius: 999px;
-        background: linear-gradient(90deg, #d97706, #e2e8f0, #fbbf24);
-        transition: width 0.25s ease;
-      }
-      #${MODAL_ID} .c-tabs {
-        display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0;
-        min-height: 46px; overflow-x: auto; overflow-y: hidden;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.18); padding-bottom: 0.55rem;
-      }
-      #${MODAL_ID} .c-tab {
-        flex: 0 0 auto; height: 36px; line-height: 1;
-        display: inline-flex; align-items: center; justify-content: center;
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        background: rgba(15, 23, 42, 0.75); color: #cbd5e1;
-        padding: 0 0.85rem; border-radius: 9px; font-size: 0.82rem; font-weight: 700;
-        cursor: pointer; white-space: nowrap;
-      }
+      #${MODAL_ID} .c-pill { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.25); color: #38e58d; border-radius: 999px; padding: 0.34rem 0.72rem; font-size: 0.78rem; font-weight: 700; }
+      #${MODAL_ID} .c-icon-btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.24); background: rgba(15, 23, 42, 0.85); color: #e2e8f0; cursor: pointer; font-size: 1.05rem; display: grid; place-items: center; }
+      #${MODAL_ID} .c-level-card { flex-shrink: 0; background: linear-gradient(180deg, rgba(18, 28, 42, 0.95), rgba(13, 19, 29, 0.95)); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 12px; padding: 0.75rem 0.9rem; }
+      #${MODAL_ID} .c-level-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; margin-bottom: 0.45rem; gap: 0.5rem; flex-wrap: wrap; }
+      #${MODAL_ID} .c-level-bar { height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.18); overflow: hidden; }
+      #${MODAL_ID} .c-level-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #d97706, #e2e8f0, #fbbf24); transition: width 0.25s ease; }
+      #${MODAL_ID} .c-tabs { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; min-height: 46px; overflow-x: auto; overflow-y: hidden; border-bottom: 1px solid rgba(148, 163, 184, 0.18); padding-bottom: 0.55rem; }
+      #${MODAL_ID} .c-tab { flex: 0 0 auto; height: 36px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(15, 23, 42, 0.75); color: #cbd5e1; padding: 0 0.85rem; border-radius: 9px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
       #${MODAL_ID} .c-tab.active { color: #06120c; background: #38e58d; border-color: #38e58d; }
-      #${MODAL_ID} .c-promo-strip {
-        flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
-        background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(56, 229, 141, 0.12));
-        border: 1px solid rgba(245, 158, 11, 0.32); border-radius: 12px; padding: 0.7rem 0.9rem; cursor: pointer;
-      }
-      #${MODAL_ID} .c-section {
-        background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.18);
-        border-radius: 12px; padding: 0.95rem; margin-bottom: 0.75rem;
-      }
+      #${MODAL_ID} .c-promo-strip { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(56, 229, 141, 0.12)); border: 1px solid rgba(245, 158, 11, 0.32); border-radius: 12px; padding: 0.7rem 0.9rem; cursor: pointer; }
+      #${MODAL_ID} .c-section { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 12px; padding: 0.95rem; margin-bottom: 0.75rem; }
       #${MODAL_ID} .c-section:last-child { margin-bottom: 0; }
       #${MODAL_ID} .c-sec-head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.8rem; }
-      #${MODAL_ID} .c-rows { display: grid; }
-      #${MODAL_ID} .c-row {
-        display: flex; justify-content: space-between; align-items: center; gap: 0.8rem;
-        padding: 0.72rem 0; border-top: 1px solid rgba(148, 163, 184, 0.12); font-size: 0.86rem;
-      }
+      #${MODAL_ID} .c-row { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.72rem 0; border-top: 1px solid rgba(148, 163, 184, 0.12); font-size: 0.86rem; }
       #${MODAL_ID} .c-row:first-child { border-top: none; padding-top: 0; }
       #${MODAL_ID} .c-row span { color: #94a3b8; }
-      #${MODAL_ID} .c-badge-ok {
-        background: rgba(56, 229, 141, 0.16); color: #38e58d;
-        border: 1px solid rgba(56, 229, 141, 0.35);
-        padding: 0.16rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
-      }
+      #${MODAL_ID} .c-badge-ok { background: rgba(56, 229, 141, 0.16); color: #38e58d; border: 1px solid rgba(56, 229, 141, 0.35); padding: 0.16rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
       #${MODAL_ID} .c-grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.7rem; }
-      #${MODAL_ID} .c-id-card {
-        display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
-        background: rgba(13, 19, 29, 0.9); border: 1px solid rgba(148, 163, 184, 0.18);
-        border-radius: 10px; padding: 0.7rem 0.85rem; margin-bottom: 0.55rem;
-      }
+      #${MODAL_ID} .c-id-card { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; background: rgba(13, 19, 29, 0.9); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 10px; padding: 0.7rem 0.85rem; margin-bottom: 0.55rem; }
       #${MODAL_ID} .c-tiers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.65rem; margin-top: 0.5rem; }
-      #${MODAL_ID} .c-tier-card {
-        background: rgba(13, 19, 29, 0.9); border: 1px solid rgba(148, 163, 184, 0.18);
-        border-radius: 11px; padding: 0.75rem; font-size: 0.8rem;
-      }
-      #${MODAL_ID} .c-tier-card.is-unlocked { border-color: rgba(56, 229, 141, 0.5); box-shadow: inset 0 0 0 1px rgba(56, 229, 141, 0.18); }
+      #${MODAL_ID} .c-tier-card { background: rgba(13, 19, 29, 0.9); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 11px; padding: 0.75rem; font-size: 0.8rem; }
+      #${MODAL_ID} .c-tier-card.is-unlocked { border-color: rgba(56, 229, 141, 0.5); }
       #${MODAL_ID} .c-tier-card ul { margin: 0.45rem 0 0; padding-left: 1rem; display: grid; gap: 0.25rem; color: #cbd5e1; }
-      #${MODAL_ID} .c-google-btn {
-        width: 100%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.6rem;
-        padding: 0.72rem 1rem;
-        border-radius: 10px;
-        border: 1px solid rgba(226, 232, 240, 0.28);
-        background: #ffffff;
-        color: #0f172a;
-        font-weight: 700;
-        font-size: 0.88rem;
-        cursor: pointer;
-        transition: transform 0.12s ease, opacity 0.15s ease;
-      }
-      #${MODAL_ID} .c-google-btn:hover:not(:disabled) { opacity: 0.95; transform: translateY(-1px); }
-      #${MODAL_ID} .c-google-btn:disabled { opacity: 0.65; cursor: not-allowed; }
-      #${MODAL_ID} .c-divider {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-        color: #94a3b8;
-        font-size: 0.74rem;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        margin: 0.2rem 0;
-      }
-      #${MODAL_ID} .c-divider::before,
-      #${MODAL_ID} .c-divider::after {
-        content: '';
-        flex: 1;
-        height: 1px;
-        background: rgba(148, 163, 184, 0.2);
-      }
+      #${MODAL_ID} .c-google-btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.72rem 1rem; border-radius: 10px; border: 1px solid rgba(226, 232, 240, 0.28); background: #ffffff; color: #0f172a; font-weight: 700; font-size: 0.88rem; cursor: pointer; }
+      #${MODAL_ID} .c-divider { display: flex; align-items: center; gap: 0.65rem; color: #94a3b8; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; margin: 0.2rem 0; }
+      #${MODAL_ID} .c-divider::before, #${MODAL_ID} .c-divider::after { content: ''; flex: 1; height: 1px; background: rgba(148, 163, 184, 0.2); }
     `;
     document.head.appendChild(style);
+  }
+
+  function consumeOAuthUrlError() {
+    const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+    const queryParams = new URLSearchParams(window.location.search || '');
+    const errDesc = hashParams.get('error_description') || queryParams.get('error_description') || hashParams.get('error') || queryParams.get('error');
+    if (errDesc) {
+      lastAuthError = decodeURIComponent(errDesc.replace(/\+/g, ' '));
+    }
+    if (window.location.hash === '#') {
+      try { history.replaceState(null, '', `${window.location.pathname}${window.location.search}`); } catch {}
+    }
   }
 
   async function signInWithGoogle() {
@@ -460,6 +336,7 @@
       return;
     }
 
+    lastAuthError = '';
     const msgEl = document.getElementById('cAuthMsg');
     const googleBtn = document.getElementById('cGoogleAuthBtn');
     if (googleBtn) googleBtn.disabled = true;
@@ -474,18 +351,17 @@
         provider: 'google',
         options: {
           redirectTo,
-          queryParams: {
-            prompt: 'select_account'
-          }
+          queryParams: { prompt: 'select_account' }
         }
       });
       if (error) throw error;
     } catch (err) {
       playSound('order_rejected');
+      lastAuthError = err.message || 'No se pudo iniciar sesión con Google.';
       if (googleBtn) googleBtn.disabled = false;
       if (msgEl) {
         msgEl.style.color = '#f87171';
-        msgEl.textContent = err.message || 'No se pudo iniciar sesión con Google.';
+        msgEl.textContent = lastAuthError;
       }
     }
   }
@@ -524,8 +400,30 @@
         .maybeSingle();
 
       window.currentProfile = data || existing || payload;
-      if (typeof window.renderAccountUI === 'function') window.renderAccountUI();
+      notifyHeaderUI();
     } catch {}
+  }
+
+  async function hydrateSession() {
+    const sb = getSupabase();
+    if (!sb?.auth?.getSession) return null;
+    try {
+      const { data, error } = await sb.auth.getSession();
+      if (error) {
+        lastAuthError = error.message || '';
+        return null;
+      }
+      const user = data?.session?.user || null;
+      window.currentUser = user;
+      if (user) {
+        await syncGoogleProfileIfNeeded(user);
+        await fetchUserOrders();
+      }
+      notifyHeaderUI();
+      return user;
+    } catch {
+      return null;
+    }
   }
 
   function bindAuthListener() {
@@ -538,7 +436,8 @@
       const user = session?.user || null;
       window.currentUser = user;
 
-      if (user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
+      if (user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED')) {
+        lastAuthError = '';
         await syncGoogleProfileIfNeeded(user);
         await fetchUserOrders();
         const modal = document.getElementById(MODAL_ID);
@@ -550,8 +449,8 @@
         }
       } else if (!user && event === 'SIGNED_OUT') {
         window.currentProfile = null;
-        if (typeof window.renderAccountUI === 'function') window.renderAccountUI();
       }
+      notifyHeaderUI();
     });
   }
 
@@ -623,7 +522,7 @@
       await sb.auth.signOut();
       window.currentUser = null;
       window.currentProfile = null;
-      if (typeof window.renderAccountUI === 'function') window.renderAccountUI();
+      notifyHeaderUI();
       playSound('close');
       toast('Sesión cerrada');
       renderCuentaView('login');
@@ -754,7 +653,7 @@
           ${isRegister ? `<div class="field"><label>Teléfono / WhatsApp</label><input id="cAuthPhone" type="tel" placeholder="0991234567" /></div>` : ''}
           <div class="field"><label>Contraseña</label><input id="cAuthPass" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" /></div>
           <button type="submit" class="btn-solid full" id="cAuthSubmit">${isRegister ? 'Crear y guardar' : 'Entrar'}</button>
-          <small id="cAuthMsg" style="color:#94a3b8;min-height:1rem;"></small>
+          <small id="cAuthMsg" style="color:${lastAuthError ? '#f87171' : '#94a3b8'};min-height:1rem;">${esc(lastAuthError)}</small>
         </form>
       </div>
     `;
@@ -768,6 +667,7 @@
       const btn = body.querySelector('#cAuthSubmit');
       const msg = body.querySelector('#cAuthMsg');
       btn.disabled = true;
+      msg.style.color = '#94a3b8';
       msg.textContent = isRegister ? 'Creando cuenta…' : 'Verificando sesión…';
       const fullName = body.querySelector('#cAuthName')?.value.trim() || '';
       const email = body.querySelector('#cAuthEmail')?.value.trim() || '';
@@ -780,12 +680,14 @@
           if (data?.session?.user) {
             window.currentUser = data.session.user;
             await sb.from('profiles').upsert({ id: data.session.user.id, email, full_name: fullName, phone, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+            notifyHeaderUI();
             playSound('order_accepted'); toast('Cuenta creada'); renderCuentaView('perfil');
           } else { msg.style.color = '#38e58d'; msg.textContent = 'Revisa tu correo para confirmar la cuenta.'; }
         } else {
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
           if (error) throw error;
           window.currentUser = data.user;
+          notifyHeaderUI();
           playSound('order_accepted'); toast('Sesión iniciada'); renderCuentaView('perfil');
         }
       } catch (err) {
@@ -892,7 +794,7 @@
         const { data, error } = await sb.from('profiles').upsert(payload, { onConflict: 'id' }).select().single();
         if (error) throw error;
         window.currentProfile = data || payload;
-        if (typeof window.renderAccountUI === 'function') window.renderAccountUI();
+        notifyHeaderUI();
         editingProfile = false; playSound('order_accepted'); toast('Perfil actualizado'); renderCuentaView('perfil');
       } catch (err) {
         playSound('order_rejected'); msg.style.color = '#f87171'; msg.textContent = err.message || 'No se pudo guardar.';
@@ -973,14 +875,8 @@
       input.addEventListener('change', () => {
         const file = input.files?.[0];
         if (!file) return;
-        if (!file.type.startsWith('image/')) {
-          toast('Selecciona una imagen válida');
-          return;
-        }
-        if (file.size > 6 * 1024 * 1024) {
-          toast('La imagen supera los 6 MB');
-          return;
-        }
+        if (!file.type.startsWith('image/')) { toast('Selecciona una imagen válida'); return; }
+        if (file.size > 6 * 1024 * 1024) { toast('La imagen supera los 6 MB'); return; }
         const key = input.dataset.orderKey;
         const prev = receiptDrafts.get(key);
         if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
@@ -1008,10 +904,7 @@
         if (!draft || !order) return;
 
         btn.disabled = true;
-        if (msgEl) {
-          msgEl.style.color = '#94a3b8';
-          msgEl.textContent = 'Subiendo factura a Cloudinary…';
-        }
+        if (msgEl) { msgEl.style.color = '#94a3b8'; msgEl.textContent = 'Subiendo factura a Cloudinary…'; }
 
         try {
           const uploaded = await uploadReceiptToCloudinary(draft.file, order);
@@ -1041,10 +934,7 @@
           await renderPagosTab(body);
         } catch (err) {
           playSound('order_rejected');
-          if (msgEl) {
-            msgEl.style.color = '#f87171';
-            msgEl.textContent = err.message || 'No se pudo enviar la factura.';
-          }
+          if (msgEl) { msgEl.style.color = '#f87171'; msgEl.textContent = err.message || 'No se pudo enviar la factura.'; }
           btn.disabled = false;
         }
       });
@@ -1105,7 +995,7 @@
     body.querySelector('#cConfigLogoutBtn')?.addEventListener('click', async () => {
       const sb = getSupabase(); if (!sb) return;
       await sb.auth.signOut(); window.currentUser = null; window.currentProfile = null;
-      if (typeof window.renderAccountUI === 'function') window.renderAccountUI();
+      notifyHeaderUI();
       playSound('close'); toast('Sesión cerrada'); renderCuentaView('login');
     });
   }
@@ -1130,9 +1020,10 @@
     return renderPerfilTab(body);
   }
 
-  function openCuentaModal(tab = 'perfil') {
+  async function openCuentaModal(tab = 'perfil') {
     editingProfile = false;
     const modal = ensureModalDom();
+    if (!getCurrentUser()) await hydrateSession();
     const resolvedTab = !getCurrentUser() && tab === 'perfil' ? 'login' : tab;
     renderCuentaView(resolvedTab);
     fetchUserOrders().then(() => {
@@ -1153,6 +1044,10 @@
     modal.classList.remove('open');
   }
 
+  consumeOAuthUrlError();
+  bindAuthListener();
+  hydrateSession();
+
   window.addEventListener('cuenta:open', (e) => openCuentaModal(e.detail?.tab || 'perfil'));
   window.addEventListener('diamax:realtime-orders', () => {
     const modal = document.getElementById(MODAL_ID);
@@ -1168,6 +1063,7 @@
     open: openCuentaModal,
     close: closeCuentaModal,
     render: renderCuentaView,
-    signInWithGoogle
+    signInWithGoogle,
+    hydrateSession
   };
 })();
