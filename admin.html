@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MitadPay Admin · Pagos, Pedidos, Catálogo y Descuentos</title>
+  <title>DIAMAXRBT Admin · Pagos, Pedidos, Catálogo, Descuentos, Bancos y Verificación</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -92,7 +92,26 @@
       cursor: pointer;
     }
     .btn-solid:hover { background: var(--signal-press); }
+    .btn-solid:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-solid.full { width: 100%; }
+
+    .btn-google {
+      width: 100%;
+      background: #ffffff;
+      color: #0b1117;
+      border: 1px solid #d4dde7;
+      border-radius: 8px;
+      padding: 0.68rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      cursor: pointer;
+    }
+    .btn-google:hover { background: #eef3f8; }
+    .btn-google:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .btn-ghost, .btn-account, .btn-flat {
       background: var(--panel);
@@ -117,6 +136,7 @@
       gap: 1rem;
       margin-bottom: 1.25rem;
     }
+    .head-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
     .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--signal); letter-spacing: 0.08em; }
     .lead { color: var(--muted); }
 
@@ -178,9 +198,11 @@
       cursor: pointer;
     }
 
-    .promo-form-grid {
+    .promo-form-grid,
+    .bank-form-grid,
+    .verify-form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 0.65rem;
       align-items: end;
     }
@@ -207,7 +229,7 @@
       max-height: 90vh;
       overflow-y: auto;
     }
-    .dialog.wide { max-width: 620px; }
+    .dialog.wide { max-width: 640px; }
     .dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
     .x-btn {
       background: transparent;
@@ -232,6 +254,17 @@
       outline: none;
     }
     .field input:focus, .field select:focus { border-color: var(--signal); }
+
+    .auth-error {
+      margin-top: 0.85rem;
+      padding: 0.7rem 0.85rem;
+      border-radius: 8px;
+      background: rgba(240, 82, 82, 0.14);
+      border: 1px solid rgba(240, 82, 82, 0.4);
+      color: #fca5a5;
+      font-size: 0.84rem;
+      display: none;
+    }
 
     .plan-draft-row {
       display: grid;
@@ -266,13 +299,13 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a href="index.html" class="brand">
-        <span class="brand-box">MP</span>
-        <span class="brand-text">MitadPay Admin</span>
+        <span class="brand-box">DX</span>
+        <span class="brand-text">DIAMAXRBT Admin</span>
         <span class="country-tag">EC</span>
       </a>
       <div class="topbar-right">
         <a href="index.html" class="btn-ghost">Tienda</a>
-        <button class="btn-account" id="adminAuthBtn" type="button">Acceder</button>
+        <button class="btn-account" id="adminAuthBtn" type="button">Acceder con Google</button>
       </div>
     </div>
   </header>
@@ -281,20 +314,25 @@
     <div class="admin-head">
       <div>
         <p class="eyebrow">PANEL DE CONTROL</p>
-        <h1 style="font-size:1.65rem;">Gestión de pagos, pedidos, catálogo y descuentos</h1>
-        <p class="lead" id="adminSessionInfo" style="margin-top:0.2rem;font-size:0.88rem;">Acceso bloqueado. Inicia con USUARIO: ADMIN y CONTRASEÑA: ADMIN.</p>
+        <h1 style="font-size:1.65rem;">Gestión de pagos, pedidos, catálogo, descuentos, bancos y verificación</h1>
+        <p class="lead" id="adminSessionInfo" style="margin-top:0.2rem;font-size:0.88rem;">Acceso bloqueado. Inicia sesión con la cuenta de Google autorizada.</p>
       </div>
-      <button class="btn-solid" id="refreshBtn" type="button">Actualizar</button>
+      <div class="head-actions">
+        <button class="btn-flat" id="exportCsvBtn" type="button" style="display:none;">Exportar CSV</button>
+        <button class="btn-solid" id="refreshBtn" type="button">Actualizar</button>
+      </div>
     </div>
 
     <div id="adminTabsBar" style="display:none;gap:0.5rem;margin-bottom:1.1rem;flex-wrap:wrap;">
       <button class="filter-chip active" id="tabOrdersBtn" type="button">Pedidos y pagos</button>
       <button class="filter-chip" id="tabCatalogBtn" type="button">Catálogo (Crear, editar y secciones)</button>
       <button class="filter-chip" id="tabPromosBtn" type="button">Descuentos (promo_codes)</button>
+      <button class="filter-chip" id="tabBanksBtn" type="button">Cuentas bancarias (bank_accounts)</button>
+      <button class="filter-chip" id="tabVerifyBtn" type="button">Verificar ID</button>
     </div>
 
     <div id="lockedBanner" class="stat-card" style="text-align:center;padding:2.2rem;color:var(--muted);">
-      Acceso bloqueado. Inicia sesión con <strong class="mono" style="color:var(--ink);">ADMIN</strong> / <strong class="mono" style="color:var(--ink);">ADMIN</strong> para ver los pedidos, el catálogo y los descuentos.
+      Acceso bloqueado. Inicia sesión con <strong class="mono" style="color:var(--ink);">gdpshubip@gmail.com</strong> mediante Google para ver los pedidos, el catálogo, los descuentos, las cuentas bancarias y la verificación de IDs.
     </div>
 
     <div id="ordersSection" style="display:none;">
@@ -308,9 +346,10 @@
       <div class="toolbar">
         <button class="filter-chip active" data-status="all" type="button">Todos</button>
         <button class="filter-chip" data-status="pendiente" type="button">Pendiente</button>
+        <button class="filter-chip" data-status="verificacion" type="button">En verificación</button>
         <button class="filter-chip" data-status="pagado" type="button">Pagado</button>
         <button class="filter-chip" data-status="rechazado" type="button">Rechazado</button>
-        <input type="search" id="adminSearch" class="note-input" style="width:240px;" placeholder="Buscar código, cédula, cupón o banco..." />
+        <input type="search" id="adminSearch" class="note-input" style="width:260px;" placeholder="Buscar código, cédula, cupón o banco..." />
       </div>
 
       <div class="table-card">
@@ -340,6 +379,7 @@
 
       <div class="toolbar">
         <input type="search" id="catalogSearch" class="note-input" style="width:260px;" placeholder="Buscar producto o plan..." />
+        <button class="btn-solid" id="openNewProductBtn" type="button">+ Nuevo producto</button>
         <button class="btn-flat" id="reloadCatalogBtn" type="button">Recargar catálogo</button>
       </div>
 
@@ -422,26 +462,155 @@
         </table>
       </div>
     </div>
+
+    <div id="banksSection" style="display:none;">
+      <section class="stat-card" style="margin-bottom:1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+          <div>
+            <strong style="font-size:1rem;" id="bankFormTitle">Agregar cuenta bancaria</strong>
+            <small style="color:var(--muted);">Se sincroniza con Supabase (<code>bank_accounts</code>) para transferencias de clientes.</small>
+          </div>
+          <button type="button" class="btn-flat" id="resetBankFormBtn" style="display:none;">Cancelar edición</button>
+        </div>
+
+        <form id="bankForm" class="bank-form-grid">
+          <input type="hidden" id="bankEditId" />
+          <div class="field" style="margin-bottom:0;">
+            <label for="bankNameField">Banco</label>
+            <input type="text" id="bankNameField" required placeholder="Ej. Banco Pichincha" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="bankAccountTypeField">Tipo de cuenta</label>
+            <select id="bankAccountTypeField">
+              <option value="Ahorros">Ahorros</option>
+              <option value="Corriente">Corriente</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="bankAccountNumberField">Número de cuenta</label>
+            <input type="text" id="bankAccountNumberField" required placeholder="Ej. 2201234567" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="bankHolderNameField">Titular</label>
+            <input type="text" id="bankHolderNameField" required placeholder="Nombre completo" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="bankHolderIdField">Cédula / RUC</label>
+            <input type="text" id="bankHolderIdField" required placeholder="Ej. 0912345678" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="bankActiveField">Estado</label>
+            <select id="bankActiveField">
+              <option value="true">Activa</option>
+              <option value="false">Inactiva</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-solid" id="bankSubmitBtn">Guardar cuenta</button>
+        </form>
+      </section>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Banco</th>
+              <th>Tipo</th>
+              <th>Número de cuenta</th>
+              <th>Titular</th>
+              <th>Cédula / RUC</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="banksTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="verifySection" style="display:none;">
+      <section class="stat-card" style="margin-bottom:1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+          <div>
+            <strong style="font-size:1rem;">Agregar o aprobar ID manualmente</strong>
+            <small style="color:var(--muted);">Los IDs enviados desde la tienda entran como <code>PENDIENTE</code> en <code>player_verifications</code>.</small>
+          </div>
+        </div>
+
+        <form id="verifyManualForm" class="verify-form-grid">
+          <div class="field" style="margin-bottom:0;">
+            <label for="verifyPlayerIdField">ID Jugador</label>
+            <input type="text" id="verifyPlayerIdField" required placeholder="Ej. 10105401263" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="verifyNicknameField">Nombre</label>
+            <input type="text" id="verifyNicknameField" placeholder="Nombre en juego" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="verifyLevelField">NV (Nivel)</label>
+            <input type="number" min="1" max="200" id="verifyLevelField" placeholder="Ej. 70" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="verifyLikesField">Likes</label>
+            <input type="number" min="0" id="verifyLikesField" placeholder="Ej. 15420" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="verifyStatusField">Estado</label>
+            <select id="verifyStatusField">
+              <option value="verificado">Verificado</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="rechazado">Rechazado</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-solid">Guardar ID</button>
+        </form>
+      </section>
+
+      <div class="toolbar">
+        <button class="filter-chip active" data-vstatus="all" type="button">Todos</button>
+        <button class="filter-chip" data-vstatus="pendiente" type="button">Pendientes</button>
+        <button class="filter-chip" data-vstatus="verificado" type="button">Verificados</button>
+        <button class="filter-chip" data-vstatus="rechazado" type="button">Rechazados</button>
+        <input type="search" id="verifySearch" class="note-input" style="width:260px;" placeholder="Buscar ID, nombre o pedido..." />
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>ID Jugador</th>
+              <th>Nombre</th>
+              <th>NV</th>
+              <th>Likes</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="verifyTbody"></tbody>
+        </table>
+      </div>
+    </div>
   </main>
 
-  <!-- Modal Acceso Admin -->
+  <!-- Modal Acceso Admin con Google -->
   <div class="backdrop open" id="adminAuthModal" role="dialog" aria-modal="true">
     <div class="dialog">
       <div class="dialog-head">
         <h2>Acceso Admin</h2>
         <button class="x-btn" id="closeAdminAuth" type="button">×</button>
       </div>
-      <form id="adminLoginForm">
-        <div class="field">
-          <label for="adminUser">Usuario</label>
-          <input type="text" id="adminUser" required autocomplete="username" placeholder="ADMIN" />
-        </div>
-        <div class="field">
-          <label for="adminPassword">Contraseña</label>
-          <input type="password" id="adminPassword" required autocomplete="current-password" placeholder="ADMIN" />
-        </div>
-        <button class="btn-solid full" type="submit">Entrar</button>
-      </form>
+      <p class="lead" style="font-size:0.88rem;margin-bottom:1rem;">
+        Inicia sesión con tu cuenta de Google autorizada (<span class="mono" style="color:var(--ink);">gdpshubip@gmail.com</span>).
+      </p>
+      <button class="btn-google" id="googleSignInBtn" type="button">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.5z"/>
+          <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+          <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+          <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.2 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.5z"/>
+        </svg>
+        Continuar con Google
+      </button>
+      <div class="auth-error" id="authErrorBox"></div>
     </div>
   </div>
 
@@ -449,18 +618,18 @@
   <div class="backdrop" id="receiptModal" role="dialog" aria-modal="true">
     <div class="dialog wide">
       <div class="dialog-head">
-        <h2>Comprobante de transferencia (Cloudinary)</h2>
+        <h2>Comprobante de transferencia</h2>
         <button class="x-btn" id="closeReceiptModal" type="button">×</button>
       </div>
       <img id="receiptModalImg" src="" alt="Comprobante" style="width:100%;max-height:70vh;object-fit:contain;border-radius:10px;border:1px solid var(--line);" />
       <div style="margin-top:0.75rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-        <a id="receiptExternalLink" href="#" target="_blank" rel="noopener" style="color:var(--signal);font-size:0.84rem;">Abrir en pestaña nueva ↗</a>
+        <a id="receiptExternalLink" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--signal);font-size:0.84rem;">Abrir en pestaña nueva ↗</a>
         <button type="button" class="btn-flat" id="closeReceiptModalBtn">Cerrar</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Agregar Items / Editar Producto -->
+  <!-- Modal Crear / Agregar Items / Editar Producto -->
   <div class="backdrop" id="productModal" role="dialog" aria-modal="true">
     <div class="dialog wide">
       <div class="dialog-head">
@@ -472,6 +641,10 @@
         <input type="hidden" id="pmMode" value="add" />
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div class="field" id="pmIdFieldWrap" style="display:none;">
+            <label for="pmCustomId">ID único (slug)</label>
+            <input type="text" id="pmCustomId" placeholder="Ej. valorant, spotify" />
+          </div>
           <div class="field">
             <label for="pmCategory">Sección</label>
             <select id="pmCategory" required>
@@ -495,13 +668,13 @@
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;margin:0.8rem 0 0.5rem;">
-          <label id="pmPlansLabel" style="font-size:0.82rem;color:var(--muted);font-weight:600;">Items / Planes a agregar</label>
+          <label id="pmPlansLabel" style="font-size:0.82rem;color:var(--muted);font-weight:600;">Items / Planes</label>
           <button type="button" class="btn-flat" id="addPlanRowBtn">+ Agregar item</button>
         </div>
         <div id="pmPlansContainer"></div>
 
         <div style="display:flex;gap:0.5rem;margin-top:1rem;">
-          <button class="btn-solid full" type="submit">Guardar en el producto</button>
+          <button class="btn-solid full" type="submit">Guardar en el catálogo</button>
           <button class="btn-flat" type="button" id="cancelProductModalBtn">Cancelar</button>
         </div>
       </form>
@@ -515,9 +688,7 @@
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_J8O2Be_Tvcj91QeAObeIHw_ksgCtTQs';
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    const ADMIN_USER = 'ADMIN';
-    const ADMIN_PASS = 'ADMIN';
-    const AUTH_STORAGE_KEY = 'mitadpay_admin_unlocked_v1';
+    const ALLOWED_ADMIN_EMAILS = ['gdpshubip@gmail.com'];
     const RECEIPTS_LOCAL_KEY = 'mitadpay_transfer_receipts_v1';
 
     const DEFAULT_CATALOG = [
@@ -618,19 +789,30 @@
 
     let orders = [];
     let promoCodes = [];
+    let bankAccounts = [];
+    let verifications = [];
     let statusFilter = 'all';
+    let verifyStatusFilter = 'all';
     let searchText = '';
-    let isUnlocked = sessionStorage.getItem(AUTH_STORAGE_KEY) === '1';
+    let verifySearchText = '';
+    let isUnlocked = false;
+    let activeAdminEmail = '';
     let catalogOverrides = {};
     let catalogSearch = '';
     let catalogCategoryFilter = 'all';
     let activeTab = 'orders';
+    let toastTimer = null;
 
     const tbody = document.getElementById('ordersTbody');
     const promosTbody = document.getElementById('promosTbody');
+    const banksTbody = document.getElementById('banksTbody');
+    const verifyTbody = document.getElementById('verifyTbody');
     const adminAuthBtn = document.getElementById('adminAuthBtn');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
     const adminSessionInfo = document.getElementById('adminSessionInfo');
     const adminAuthModal = document.getElementById('adminAuthModal');
+    const googleSignInBtn = document.getElementById('googleSignInBtn');
+    const authErrorBox = document.getElementById('authErrorBox');
     const receiptModal = document.getElementById('receiptModal');
     const receiptModalImg = document.getElementById('receiptModalImg');
     const receiptExternalLink = document.getElementById('receiptExternalLink');
@@ -640,9 +822,13 @@
     const ordersSection = document.getElementById('ordersSection');
     const catalogSection = document.getElementById('catalogSection');
     const promosSection = document.getElementById('promosSection');
+    const banksSection = document.getElementById('banksSection');
+    const verifySection = document.getElementById('verifySection');
     const tabOrdersBtn = document.getElementById('tabOrdersBtn');
     const tabCatalogBtn = document.getElementById('tabCatalogBtn');
     const tabPromosBtn = document.getElementById('tabPromosBtn');
+    const tabBanksBtn = document.getElementById('tabBanksBtn');
+    const tabVerifyBtn = document.getElementById('tabVerifyBtn');
     const catalogEditorList = document.getElementById('catalogEditorList');
 
     const promoForm = document.getElementById('promoForm');
@@ -656,10 +842,30 @@
     const promoMaxUsesField = document.getElementById('promoMaxUsesField');
     const promoActiveField = document.getElementById('promoActiveField');
 
+    const bankForm = document.getElementById('bankForm');
+    const bankEditId = document.getElementById('bankEditId');
+    const bankFormTitle = document.getElementById('bankFormTitle');
+    const resetBankFormBtn = document.getElementById('resetBankFormBtn');
+    const bankNameField = document.getElementById('bankNameField');
+    const bankAccountTypeField = document.getElementById('bankAccountTypeField');
+    const bankAccountNumberField = document.getElementById('bankAccountNumberField');
+    const bankHolderNameField = document.getElementById('bankHolderNameField');
+    const bankHolderIdField = document.getElementById('bankHolderIdField');
+    const bankActiveField = document.getElementById('bankActiveField');
+
+    const verifyManualForm = document.getElementById('verifyManualForm');
+    const verifyPlayerIdField = document.getElementById('verifyPlayerIdField');
+    const verifyNicknameField = document.getElementById('verifyNicknameField');
+    const verifyLevelField = document.getElementById('verifyLevelField');
+    const verifyLikesField = document.getElementById('verifyLikesField');
+    const verifyStatusField = document.getElementById('verifyStatusField');
+
     const productModal = document.getElementById('productModal');
     const productModalTitle = document.getElementById('productModalTitle');
     const pmId = document.getElementById('pmId');
     const pmMode = document.getElementById('pmMode');
+    const pmIdFieldWrap = document.getElementById('pmIdFieldWrap');
+    const pmCustomId = document.getElementById('pmCustomId');
     const pmCategory = document.getElementById('pmCategory');
     const pmName = document.getElementById('pmName');
     const pmAvailable = document.getElementById('pmAvailable');
@@ -669,7 +875,31 @@
     function showToast(msg) {
       toastEl.textContent = msg;
       toastEl.classList.add('show');
-      setTimeout(() => toastEl.classList.remove('show'), 2400);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function setAuthError(msg) {
+      if (!msg) {
+        authErrorBox.textContent = '';
+        authErrorBox.style.display = 'none';
+        return;
+      }
+      authErrorBox.textContent = msg;
+      authErrorBox.style.display = 'block';
+    }
+
+    function isAuthorizedAdmin(email) {
+      const normalized = String(email || '').trim().toLowerCase();
+      return ALLOWED_ADMIN_EMAILS.includes(normalized);
+    }
+
+    function ensureUnlockedOrPrompt() {
+      if (!isUnlocked || !isAuthorizedAdmin(activeAdminEmail)) {
+        adminAuthModal.classList.add('open');
+        return false;
+      }
+      return true;
     }
 
     function normalizeStatus(st) {
@@ -677,6 +907,10 @@
       if (s === 'pagado' || s === 'aprobado' || s === 'aceptado') return 'pagado';
       if (s === 'rechazado') return 'rechazado';
       return 'pendiente';
+    }
+
+    function isTransferOrder(o) {
+      return String(o?.payment_method || '').toLowerCase().includes('transferencia');
     }
 
     function escapeHtml(str) {
@@ -698,25 +932,54 @@
       }
     }
 
+    function isSafeImageSrc(raw) {
+      const val = String(raw || '').trim();
+      if (!val) return '';
+      if (/^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=]+$/i.test(val)) return val;
+      return normalizeUrl(val);
+    }
+
+    function slugifyId(raw) {
+      return String(raw || '')
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 32);
+    }
+
     function getLocalReceiptsMap() {
       try { return JSON.parse(localStorage.getItem(RECEIPTS_LOCAL_KEY) || '{}'); } catch { return {}; }
     }
 
     function extractReceiptUrlFromOrder(order) {
-      if (order?.receipt_url) return String(order.receipt_url).trim();
+      if (order?.receipt_url) return isSafeImageSrc(order.receipt_url);
       const note = String(order?.admin_note || '');
       const m = note.match(/https?:\/\/res\.cloudinary\.com\/\S+/i);
-      if (m) return m[0];
+      if (m) return isSafeImageSrc(m[0]);
       const localMap = getLocalReceiptsMap();
-      return localMap[order?.order_code] || '';
+      return isSafeImageSrc(localMap[order?.order_code] || '');
+    }
+
+    function extractFirstOrderPlayerId(order) {
+      const items = Array.isArray(order?.items) ? order.items : [];
+      for (const it of items) {
+        const m = String(it?.account || '').match(/\d{5,}/);
+        if (m) return m[0];
+      }
+      return '';
     }
 
     function clearSensitiveData() {
       orders = [];
       promoCodes = [];
+      bankAccounts = [];
+      verifications = [];
       catalogOverrides = {};
       tbody.innerHTML = '';
       promosTbody.innerHTML = '';
+      banksTbody.innerHTML = '';
+      verifyTbody.innerHTML = '';
       catalogEditorList.innerHTML = '';
       document.getElementById('cntPendiente').textContent = '0';
       document.getElementById('cntPagado').textContent = '0';
@@ -726,8 +989,10 @@
 
     function syncAuthUI() {
       if (isUnlocked) {
+        setAuthError('');
         adminAuthBtn.textContent = 'Salir';
-        adminSessionInfo.textContent = 'Sesión activa: ADMIN';
+        exportCsvBtn.style.display = '';
+        adminSessionInfo.textContent = `Sesión activa: ${activeAdminEmail}`;
         adminAuthModal.classList.remove('open');
         lockedBanner.style.display = 'none';
         adminTabsBar.style.display = 'flex';
@@ -736,29 +1001,56 @@
         clearSensitiveData();
         productModal.classList.remove('open');
         receiptModal.classList.remove('open');
-        adminAuthBtn.textContent = 'Acceder';
-        adminSessionInfo.textContent = 'Acceso bloqueado. Inicia con USUARIO: ADMIN y CONTRASEÑA: ADMIN.';
+        adminAuthBtn.textContent = 'Acceder con Google';
+        exportCsvBtn.style.display = 'none';
+        adminSessionInfo.textContent = 'Acceso bloqueado. Inicia sesión con la cuenta de Google autorizada.';
         adminTabsBar.style.display = 'none';
         ordersSection.style.display = 'none';
         catalogSection.style.display = 'none';
         promosSection.style.display = 'none';
+        banksSection.style.display = 'none';
+        verifySection.style.display = 'none';
         lockedBanner.style.display = 'block';
         adminAuthModal.classList.add('open');
       }
     }
 
+    async function handleSession(session) {
+      const email = session?.user?.email?.toLowerCase() || '';
+      if (session && isAuthorizedAdmin(email)) {
+        isUnlocked = true;
+        activeAdminEmail = email;
+        syncAuthUI();
+        return;
+      }
+
+      isUnlocked = false;
+      activeAdminEmail = '';
+      if (session) {
+        setAuthError(`La cuenta ${email || 'actual'} no tiene permisos de administrador.`);
+        await supabaseClient.auth.signOut();
+      }
+      syncAuthUI();
+    }
+
     function setAdminTab(tab) {
-      if (!isUnlocked) return;
+      if (!ensureUnlockedOrPrompt()) return;
       activeTab = tab;
       ordersSection.style.display = tab === 'orders' ? '' : 'none';
       catalogSection.style.display = tab === 'catalog' ? '' : 'none';
       promosSection.style.display = tab === 'promos' ? '' : 'none';
+      banksSection.style.display = tab === 'banks' ? '' : 'none';
+      verifySection.style.display = tab === 'verify' ? '' : 'none';
       tabOrdersBtn.classList.toggle('active', tab === 'orders');
       tabCatalogBtn.classList.toggle('active', tab === 'catalog');
       tabPromosBtn.classList.toggle('active', tab === 'promos');
+      tabBanksBtn.classList.toggle('active', tab === 'banks');
+      tabVerifyBtn.classList.toggle('active', tab === 'verify');
 
       if (tab === 'catalog') loadCatalogOverrides();
       else if (tab === 'promos') loadPromoCodes();
+      else if (tab === 'banks') loadBankAccounts();
+      else if (tab === 'verify') loadVerifications();
       else loadOrders();
     }
 
@@ -774,17 +1066,24 @@
       document.getElementById('sumPagado').textContent = `$${sumPaid.toFixed(2)}`;
     }
 
-    function renderTable() {
-      if (!isUnlocked) return;
+    function getFilteredOrders() {
       const q = searchText.trim().toLowerCase();
-
-      const list = orders.filter((o) => {
+      return orders.filter((o) => {
         const st = normalizeStatus(o.status);
-        if (statusFilter !== 'all' && st !== statusFilter) return false;
+        if (statusFilter === 'verificacion') {
+          if (!(isTransferOrder(o) && st === 'pendiente')) return false;
+        } else if (statusFilter !== 'all' && st !== statusFilter) {
+          return false;
+        }
         if (!q) return true;
-        const blob = `${o.order_code || ''} ${o.promo_code || ''} ${o.payment_method || ''} ${o.bank_name || ''} ${o.customer_name || ''} ${o.customer_cedula || ''} ${JSON.stringify(o.items || [])}`.toLowerCase();
+        const blob = `${o.order_code || ''} ${o.promo_code || ''} ${o.payment_method || ''} ${o.bank_name || ''} ${o.customer_name || ''} ${o.customer_cedula || ''} ${o.admin_note || ''} ${JSON.stringify(o.items || [])}`.toLowerCase();
         return blob.includes(q);
       });
+    }
+
+    function renderTable() {
+      if (!isUnlocked) return;
+      const list = getFilteredOrders();
 
       if (!list.length) {
         tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:2rem;">No hay pedidos que coincidan.</td></tr>';
@@ -794,7 +1093,7 @@
       tbody.innerHTML = list.map((o) => {
         const st = normalizeStatus(o.status);
         const statusLabel = st === 'pagado' ? 'PAGADO / ACEPTADO' : st.toUpperCase();
-        const isBank = String(o.payment_method || '').toLowerCase().includes('transferencia');
+        const isBank = isTransferOrder(o);
         const items = Array.isArray(o.items) ? o.items : [];
         const itemsHtml = items.map((it) => `<div><strong>${escapeHtml(it.productName || 'Item')}</strong> · ${escapeHtml(it.planName || '')} <span class="mono">(${escapeHtml(it.account || '-')})</span></div>`).join('');
         const promoHtml = o.promo_code
@@ -807,10 +1106,18 @@
         const receiptHtml = receiptSrc
           ? `<img src="${escapeHtml(receiptSrc)}" alt="Comprobante" class="receipt-thumb" data-receipt-src="${escapeHtml(receiptSrc)}" title="Clic para ampliar" />`
           : '';
+        const codeText = String(o.order_code || o.id || '');
+        const firstPlayerId = extractFirstOrderPlayerId(o);
 
         return `
           <tr data-id="${escapeHtml(o.id)}">
-            <td class="mono"><strong>${escapeHtml(o.order_code || o.id)}</strong></td>
+            <td class="mono">
+              <strong>${escapeHtml(codeText)}</strong>
+              <div class="row-actions" style="margin-top:0.25rem;">
+                <button type="button" class="btn-flat" data-copy-code="${escapeHtml(codeText)}">Copiar</button>
+                ${firstPlayerId ? `<button type="button" class="btn-flat" data-verify-id="${escapeHtml(firstPlayerId)}" data-order-code="${escapeHtml(codeText)}">Verificar ID</button>` : ''}
+              </div>
+            </td>
             <td>${itemsHtml || '-'}${promoHtml}${bankInfoHtml}${receiptHtml}</td>
             <td>${escapeHtml(o.payment_method || '-')}</td>
             <td class="mono"><strong>$${Number(o.total_usd || 0).toFixed(2)}</strong></td>
@@ -820,9 +1127,10 @@
             </td>
             <td>
               <div class="row-actions" style="margin-bottom:0.4rem;">
-                <button type="button" class="btn-flat" data-act="pagado" data-id="${escapeHtml(o.id)}">Aceptar / Pagado</button>
+                <button type="button" class="btn-flat" data-act="pagado" data-id="${escapeHtml(o.id)}">Aceptar</button>
                 <button type="button" class="btn-flat danger" data-act="rechazado" data-id="${escapeHtml(o.id)}">Rechazar</button>
                 <button type="button" class="btn-flat" data-act="pendiente" data-id="${escapeHtml(o.id)}">Pendiente</button>
+                <button type="button" class="btn-flat" data-save-note="${escapeHtml(o.id)}">Nota</button>
               </div>
               <input type="text" class="note-input" data-note-id="${escapeHtml(o.id)}" value="${escapeHtml(o.admin_note || '')}" placeholder="Nota o motivo..." />
             </td>
@@ -834,19 +1142,74 @@
         btn.addEventListener('click', () => updateOrderStatus(btn.dataset.id, btn.dataset.act));
       });
 
+      tbody.querySelectorAll('button[data-save-note]').forEach((btn) => {
+        btn.addEventListener('click', () => saveOrderNoteOnly(btn.dataset.saveNote));
+      });
+
+      tbody.querySelectorAll('button[data-copy-code]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(btn.dataset.copyCode);
+            showToast('Código copiado');
+          } catch {
+            showToast('No se pudo copiar');
+          }
+        });
+      });
+
+      tbody.querySelectorAll('button[data-verify-id]').forEach((btn) => {
+        btn.addEventListener('click', () => openVerifyForPlayerId(btn.dataset.verifyId, btn.dataset.orderCode || ''));
+      });
+
       tbody.querySelectorAll('img[data-receipt-src]').forEach((img) => {
         img.addEventListener('click', () => {
-          const src = img.dataset.receiptSrc;
+          const src = isSafeImageSrc(img.dataset.receiptSrc);
+          if (!src) return;
           receiptModalImg.src = src;
-          receiptExternalLink.href = src.startsWith('http') ? src : '#';
-          receiptExternalLink.style.display = src.startsWith('http') ? '' : 'none';
+          const external = normalizeUrl(src);
+          receiptExternalLink.href = external || '#';
+          receiptExternalLink.style.display = external ? '' : 'none';
           receiptModal.classList.add('open');
         });
       });
     }
 
+    function exportOrdersCsv() {
+      if (!ensureUnlockedOrPrompt()) return;
+      const rows = getFilteredOrders();
+      if (!rows.length) return showToast('No hay pedidos para exportar');
+
+      const headers = ['order_code', 'status', 'payment_method', 'total_usd', 'discount_usd', 'promo_code', 'bank_name', 'customer_name', 'customer_cedula', 'admin_note', 'created_at'];
+      const escapeCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [
+        headers.join(','),
+        ...rows.map((o) => headers.map((h) => escapeCsv(o[h])).join(','))
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `diamaxrbt-pedidos-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exportado');
+    }
+
+    async function saveOrderNoteOnly(id) {
+      if (!ensureUnlockedOrPrompt()) return;
+      const noteInput = tbody.querySelector(`input[data-note-id="${CSS.escape(id)}"]`);
+      const admin_note = noteInput ? noteInput.value.trim() : '';
+      const { error } = await supabaseClient
+        .from('orders')
+        .update({ admin_note, updated_at: new Date().toISOString() })
+        .eq('id', id);
+      if (error) return alert('Error al guardar nota: ' + error.message);
+      showToast('Nota guardada');
+      await loadOrders();
+    }
+
     async function updateOrderStatus(id, status) {
-      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      if (!ensureUnlockedOrPrompt()) return;
       const noteInput = tbody.querySelector(`input[data-note-id="${CSS.escape(id)}"]`);
       const admin_note = noteInput ? noteInput.value.trim() : '';
 
@@ -882,6 +1245,149 @@
       renderStats();
       renderTable();
     }
+
+    // ── VERIFICACIÓN DE ID (player_verifications) ────────────────────────────
+    async function loadVerifications() {
+      if (!isUnlocked) return;
+      const { data, error } = await supabaseClient
+        .from('player_verifications')
+        .select('*')
+        .order('updated_at', { ascending: false });
+
+      if (error) {
+        verifyTbody.innerHTML = `<tr><td colspan="6" style="color:var(--danger);text-align:center;padding:1.5rem;">Error Supabase: ${escapeHtml(error.message)}</td></tr>`;
+        return;
+      }
+      verifications = data || [];
+      renderVerifyTable();
+    }
+
+    function renderVerifyTable() {
+      if (!isUnlocked) return;
+      const q = verifySearchText.trim().toLowerCase();
+      const list = verifications.filter((v) => {
+        const st = String(v.status || 'pendiente').toLowerCase();
+        if (verifyStatusFilter !== 'all' && st !== verifyStatusFilter) return false;
+        if (!q) return true;
+        return `${v.player_id || ''} ${v.nickname || ''} ${v.requested_by_order || ''}`.toLowerCase().includes(q);
+      });
+
+      if (!list.length) {
+        verifyTbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:1.5rem;">No hay IDs para verificar.</td></tr>';
+        return;
+      }
+
+      verifyTbody.innerHTML = list.map((v) => {
+        const id = String(v.id);
+        const st = String(v.status || 'pendiente').toLowerCase();
+        const badgeClass = st === 'verificado' ? 'st-pagado' : (st === 'rechazado' ? 'st-rechazado' : 'st-pendiente');
+        const reqOrder = v.requested_by_order
+          ? `<div style="font-size:0.72rem;color:var(--muted);margin-top:0.2rem;">Pedido: ${escapeHtml(v.requested_by_order)}</div>`
+          : '';
+
+        return `
+          <tr data-vid="${escapeHtml(id)}">
+            <td class="mono"><strong>${escapeHtml(v.player_id)}</strong>${reqOrder}</td>
+            <td><input type="text" class="note-input" style="width:165px;" data-v-nick="${escapeHtml(id)}" value="${escapeHtml(v.nickname || '')}" placeholder="Nombre" /></td>
+            <td><input type="number" min="1" max="200" class="note-input" style="width:80px;" data-v-lvl="${escapeHtml(id)}" value="${v.level ?? ''}" placeholder="NV" /></td>
+            <td><input type="number" min="0" class="note-input" style="width:95px;" data-v-likes="${escapeHtml(id)}" value="${v.likes ?? ''}" placeholder="Likes" /></td>
+            <td><span class="badge ${badgeClass}">${escapeHtml(st.toUpperCase())}</span></td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn-flat" data-v-save="${escapeHtml(id)}" data-v-approve="true">Aprobar</button>
+                <button type="button" class="btn-flat" data-v-save="${escapeHtml(id)}" data-v-approve="false">Guardar</button>
+                <button type="button" class="btn-flat danger" data-v-reject="${escapeHtml(id)}">Rechazar</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      verifyTbody.querySelectorAll('[data-v-save]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!ensureUnlockedOrPrompt()) return;
+          const vid = btn.dataset.vSave;
+          const approve = btn.dataset.vApprove === 'true';
+          const current = verifications.find((x) => String(x.id) === String(vid));
+          const nickname = verifyTbody.querySelector(`[data-v-nick="${CSS.escape(vid)}"]`)?.value.trim() || '';
+          const lvlRaw = verifyTbody.querySelector(`[data-v-lvl="${CSS.escape(vid)}"]`)?.value;
+          const likesRaw = verifyTbody.querySelector(`[data-v-likes="${CSS.escape(vid)}"]`)?.value;
+
+          const payload = {
+            nickname,
+            level: lvlRaw === '' ? null : Number(lvlRaw),
+            likes: likesRaw === '' ? null : Number(likesRaw),
+            status: approve ? 'verificado' : (current?.status || 'pendiente'),
+            updated_at: new Date().toISOString()
+          };
+
+          const { error } = await supabaseClient.from('player_verifications').update(payload).eq('id', vid);
+          if (error) return alert('Error al guardar verificación: ' + error.message);
+          showToast(approve ? 'ID aprobado y guardado' : 'Cambios guardados');
+          await loadVerifications();
+        });
+      });
+
+      verifyTbody.querySelectorAll('[data-v-reject]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!ensureUnlockedOrPrompt()) return;
+          const { error } = await supabaseClient
+            .from('player_verifications')
+            .update({ status: 'rechazado', updated_at: new Date().toISOString() })
+            .eq('id', btn.dataset.vReject);
+          if (error) return alert('Error al rechazar ID: ' + error.message);
+          showToast('ID rechazado');
+          await loadVerifications();
+        });
+      });
+    }
+
+    async function openVerifyForPlayerId(playerId, orderCode = '') {
+      if (!ensureUnlockedOrPrompt()) return;
+      const cleanId = String(playerId || '').trim();
+      if (!cleanId) return;
+
+      await supabaseClient.from('player_verifications').upsert({
+        player_id: cleanId,
+        requested_by_order: orderCode || undefined,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'player_id', ignoreDuplicates: true });
+
+      setAdminTab('verify');
+      verifySearchText = cleanId;
+      document.getElementById('verifySearch').value = cleanId;
+      await loadVerifications();
+    }
+
+    verifyManualForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!ensureUnlockedOrPrompt()) return;
+
+      const player_id = verifyPlayerIdField.value.trim();
+      if (!player_id) return;
+
+      const lvlRaw = verifyLevelField.value;
+      const likesRaw = verifyLikesField.value;
+
+      const payload = {
+        player_id,
+        nickname: verifyNicknameField.value.trim(),
+        level: lvlRaw === '' ? null : Number(lvlRaw),
+        likes: likesRaw === '' ? null : Number(likesRaw),
+        status: verifyStatusField.value || 'verificado',
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await supabaseClient
+        .from('player_verifications')
+        .upsert(payload, { onConflict: 'player_id' });
+
+      if (error) return alert('Error al guardar ID: ' + error.message);
+      verifyManualForm.reset();
+      verifyStatusField.value = 'verificado';
+      showToast('ID guardado en verificación');
+      await loadVerifications();
+    });
 
     // ── DESCUENTOS (promo_codes) ─────────────────────────────────────────────
     async function loadPromoCodes() {
@@ -945,6 +1451,7 @@
 
       promosTbody.querySelectorAll('[data-promo-toggle]').forEach((btn) => {
         btn.addEventListener('click', async () => {
+          if (!ensureUnlockedOrPrompt()) return;
           const id = btn.dataset.promoToggle;
           const nextActive = btn.dataset.promoActive === 'true';
           const { error } = await supabaseClient
@@ -975,6 +1482,7 @@
 
       promosTbody.querySelectorAll('[data-promo-del]').forEach((btn) => {
         btn.addEventListener('click', async () => {
+          if (!ensureUnlockedOrPrompt()) return;
           if (!confirm('¿Eliminar este código de descuento?')) return;
           const { error } = await supabaseClient.from('promo_codes').delete().eq('id', btn.dataset.promoDel);
           if (error) return alert('Error: ' + error.message);
@@ -986,7 +1494,7 @@
 
     promoForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      if (!ensureUnlockedOrPrompt()) return;
 
       const code = promoCodeField.value.trim().toUpperCase();
       const section_id = promoSectionField.value || 'GLOBAL';
@@ -997,6 +1505,14 @@
 
       if (!code || !Number.isFinite(discount_value) || discount_value <= 0) {
         return alert('Completa un código y un valor mayor a 0.');
+      }
+      if (discount_type === 'percent' && discount_value > 100) {
+        return alert('El porcentaje de descuento no puede superar el 100%.');
+      }
+
+      const duplicate = promoCodes.find((p) => String(p.code || '').toUpperCase() === code && String(p.id) !== String(promoEditId.value));
+      if (duplicate) {
+        return alert(`Ya existe un código llamado "${code}".`);
       }
 
       const payload = {
@@ -1024,18 +1540,146 @@
       await loadPromoCodes();
     });
 
+    // ── CUENTAS BANCARIAS (bank_accounts) ────────────────────────────────────
+    async function loadBankAccounts() {
+      if (!isUnlocked) return;
+      const { data, error } = await supabaseClient
+        .from('bank_accounts')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        banksTbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger);text-align:center;padding:1.5rem;">Error Supabase: ${escapeHtml(error.message)}</td></tr>`;
+        return;
+      }
+      bankAccounts = data || [];
+      renderBanksTable();
+    }
+
+    function resetBankForm() {
+      bankEditId.value = '';
+      bankFormTitle.textContent = 'Agregar cuenta bancaria';
+      resetBankFormBtn.style.display = 'none';
+      bankForm.reset();
+      bankAccountTypeField.value = 'Ahorros';
+      bankActiveField.value = 'true';
+    }
+
+    resetBankFormBtn.addEventListener('click', resetBankForm);
+
+    function renderBanksTable() {
+      if (!bankAccounts.length) {
+        banksTbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:1.5rem;">No hay cuentas bancarias registradas todavía.</td></tr>';
+        return;
+      }
+
+      banksTbody.innerHTML = bankAccounts.map((b) => `
+        <tr>
+          <td><strong>${escapeHtml(b.bank_name)}</strong></td>
+          <td>${escapeHtml(b.account_type || '-')}</td>
+          <td class="mono">${escapeHtml(b.account_number)}</td>
+          <td>${escapeHtml(b.holder_name)}</td>
+          <td class="mono">${escapeHtml(b.holder_id)}</td>
+          <td><span class="badge ${b.active ? 'st-pagado' : 'st-rechazado'}">${b.active ? 'ACTIVA' : 'INACTIVA'}</span></td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="btn-flat" data-bank-toggle="${escapeHtml(b.id)}" data-bank-active="${b.active ? 'false' : 'true'}">${b.active ? 'Desactivar' : 'Activar'}</button>
+              <button type="button" class="btn-flat" data-bank-edit="${escapeHtml(b.id)}">Editar</button>
+              <button type="button" class="btn-flat danger" data-bank-del="${escapeHtml(b.id)}">Eliminar</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      banksTbody.querySelectorAll('[data-bank-toggle]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!ensureUnlockedOrPrompt()) return;
+          const id = btn.dataset.bankToggle;
+          const nextActive = btn.dataset.bankActive === 'true';
+          const { error } = await supabaseClient
+            .from('bank_accounts')
+            .update({ active: nextActive })
+            .eq('id', id);
+          if (error) return alert('Error: ' + error.message);
+          showToast(nextActive ? 'Cuenta activada' : 'Cuenta desactivada');
+          await loadBankAccounts();
+        });
+      });
+
+      banksTbody.querySelectorAll('[data-bank-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const row = bankAccounts.find((x) => String(x.id) === String(btn.dataset.bankEdit));
+          if (!row) return;
+          bankEditId.value = row.id;
+          bankFormTitle.textContent = `Editando cuenta: ${row.bank_name}`;
+          resetBankFormBtn.style.display = '';
+          bankNameField.value = row.bank_name || '';
+          bankAccountTypeField.value = row.account_type || 'Ahorros';
+          bankAccountNumberField.value = row.account_number || '';
+          bankHolderNameField.value = row.holder_name || '';
+          bankHolderIdField.value = row.holder_id || '';
+          bankActiveField.value = row.active ? 'true' : 'false';
+        });
+      });
+
+      banksTbody.querySelectorAll('[data-bank-del]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!ensureUnlockedOrPrompt()) return;
+          if (!confirm('¿Eliminar esta cuenta bancaria?')) return;
+          const { error } = await supabaseClient.from('bank_accounts').delete().eq('id', btn.dataset.bankDel);
+          if (error) return alert('Error: ' + error.message);
+          showToast('Cuenta eliminada');
+          await loadBankAccounts();
+        });
+      });
+    }
+
+    bankForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!ensureUnlockedOrPrompt()) return;
+
+      const payload = {
+        bank_name: bankNameField.value.trim(),
+        account_type: bankAccountTypeField.value,
+        account_number: bankAccountNumberField.value.trim(),
+        holder_name: bankHolderNameField.value.trim(),
+        holder_id: bankHolderIdField.value.trim(),
+        active: bankActiveField.value === 'true'
+      };
+
+      if (!payload.bank_name || !payload.account_number || !payload.holder_name || !payload.holder_id) {
+        return alert('Completa todos los campos de la cuenta bancaria.');
+      }
+
+      let error = null;
+      if (bankEditId.value) {
+        const res = await supabaseClient.from('bank_accounts').update(payload).eq('id', bankEditId.value);
+        error = res.error;
+      } else {
+        const res = await supabaseClient.from('bank_accounts').insert(payload);
+        error = res.error;
+      }
+
+      if (error) return alert('Error al guardar cuenta: ' + error.message);
+      showToast(bankEditId.value ? 'Cuenta actualizada' : 'Cuenta agregada');
+      resetBankForm();
+      await loadBankAccounts();
+    });
+
     // ── CATÁLOGO ─────────────────────────────────────────────────────────────
     function getGroupsForProduct(prodId, category) {
       return PRODUCT_GROUPS[prodId] || SECTION_GROUPS[category] || ['Plan'];
     }
 
     function getMergedCatalog() {
-      return DEFAULT_CATALOG.map((base) => {
+      const baseIds = new Set(DEFAULT_CATALOG.map((p) => p.id));
+      const merged = DEFAULT_CATALOG.map((base) => {
         const ov = catalogOverrides[base.id] || {};
         const po = ov.plan_overrides || {};
         const meta = po.__meta || {};
         return {
           ...base,
+          isCustomProduct: false,
           originalName: base.name,
           name: meta.name || base.name,
           category: meta.category || base.category,
@@ -1043,6 +1687,25 @@
           customPlans: Array.isArray(po.__custom_plans) ? po.__custom_plans : []
         };
       });
+
+      Object.entries(catalogOverrides).forEach(([id, ov]) => {
+        if (baseIds.has(id)) return;
+        const po = ov.plan_overrides || {};
+        const meta = po.__meta || {};
+        merged.push({
+          id,
+          isCustomProduct: true,
+          defaultGroup: SECTION_GROUPS[meta.category || 'videojuegos']?.[0] || 'Plan',
+          originalName: meta.name || id,
+          name: meta.name || id,
+          category: meta.category || 'videojuegos',
+          available: ov.available !== undefined ? ov.available : true,
+          plans: [],
+          customPlans: Array.isArray(po.__custom_plans) ? po.__custom_plans : []
+        });
+      });
+
+      return merged;
     }
 
     function getProductAllPlans(prod) {
@@ -1105,7 +1768,7 @@
       catalogEditorList.innerHTML = items.map((prod) => {
         const ov = catalogOverrides[prod.id] || { available: prod.available !== false, plan_overrides: {} };
         const plans = getProductAllPlans(prod);
-        const isRenamed = prod.name !== prod.originalName;
+        const isRenamed = !prod.isCustomProduct && prod.name !== prod.originalName;
 
         return `
           <section class="stat-card" data-prod-id="${escapeHtml(prod.id)}">
@@ -1113,6 +1776,7 @@
               <div>
                 <strong style="font-size:1.05rem;">${escapeHtml(prod.name)}</strong>
                 <small class="mono" style="display:inline;margin-left:0.45rem;color:var(--signal);">${escapeHtml(prod.category)}</small>
+                ${prod.isCustomProduct ? `<small class="mono" style="display:inline;margin-left:0.4rem;color:#38bdf8;">(nuevo)</small>` : ''}
                 ${isRenamed ? `<small class="mono" style="display:inline;margin-left:0.4rem;color:var(--muted);">(orig: ${escapeHtml(prod.originalName)})</small>` : ''}
               </div>
               <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
@@ -1129,15 +1793,16 @@
                   <option value="true" ${ov.available ? 'selected' : ''}>Disponible</option>
                   <option value="false" ${!ov.available ? 'selected' : ''}>No disponible</option>
                 </select>
-                <button type="button" class="btn-flat" data-reset-name="${escapeHtml(prod.id)}" title="Restaurar nombre original">Restaurar</button>
+                ${!prod.isCustomProduct ? `<button type="button" class="btn-flat" data-reset-name="${escapeHtml(prod.id)}" title="Restaurar nombre original">Restaurar</button>` : ''}
                 <button type="button" class="btn-flat" data-add-item-prod="${escapeHtml(prod.id)}">Agregar item / plan</button>
-                <button type="button" class="btn-flat" data-edit-prod="${escapeHtml(prod.id)}">Editar producto</button>
+                <button type="button" class="btn-flat" data-edit-prod="${escapeHtml(prod.id)}">Editar items</button>
+                ${prod.isCustomProduct ? `<button type="button" class="btn-flat danger" data-del-prod="${escapeHtml(prod.id)}">Eliminar</button>` : ''}
                 <button type="button" class="btn-solid" style="padding:0.45rem 0.85rem;font-size:0.8rem;" data-save-prod="${escapeHtml(prod.id)}">Guardar</button>
               </div>
             </div>
 
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:0.55rem;">
-              ${plans.map((p) => {
+              ${plans.length ? plans.map((p) => {
                 const pov = ov.plan_overrides?.[p.key] || {};
                 const planNameVal = pov.name ? String(pov.name) : String(p.name || '');
                 const priceVal = pov.price !== undefined ? Number(pov.price) : Number(p.price || 0);
@@ -1168,7 +1833,7 @@
                       placeholder="URL PayPal (https://paypal.me/...)" />
                   </div>
                 `;
-              }).join('')}
+              }).join('') : `<div style="color:var(--muted);font-size:0.84rem;">Sin items todavía. Usa "Agregar item / plan".</div>`}
             </div>
           </section>
         `;
@@ -1186,10 +1851,23 @@
       catalogEditorList.querySelectorAll('button[data-edit-prod]').forEach((btn) => {
         btn.addEventListener('click', () => openProductModal(btn.dataset.editProd, 'edit'));
       });
+      catalogEditorList.querySelectorAll('button[data-del-prod]').forEach((btn) => {
+        btn.addEventListener('click', () => deleteCustomProduct(btn.dataset.delProd));
+      });
+    }
+
+    async function deleteCustomProduct(prodId) {
+      if (!ensureUnlockedOrPrompt()) return;
+      if (!confirm('¿Eliminar este producto personalizado del catálogo?')) return;
+      const { error } = await supabaseClient.from('catalog_overrides').delete().eq('id', prodId);
+      if (error) return alert('Error al eliminar producto: ' + error.message);
+      delete catalogOverrides[prodId];
+      showToast('Producto eliminado');
+      renderCatalogEditor();
     }
 
     async function resetProductName(prodId) {
-      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      if (!ensureUnlockedOrPrompt()) return;
       const base = DEFAULT_CATALOG.find((p) => p.id === prodId);
       if (!base) return;
 
@@ -1222,7 +1900,7 @@
     }
 
     async function saveProductOverride(prodId) {
-      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      if (!ensureUnlockedOrPrompt()) return;
       const prod = getMergedCatalog().find((p) => p.id === prodId);
       if (!prod) return;
 
@@ -1312,10 +1990,28 @@
     }
 
     function openProductModal(prodId, mode = 'add') {
-      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      if (!ensureUnlockedOrPrompt()) return;
+
+      if (mode === 'create') {
+        pmId.value = '';
+        pmMode.value = 'create';
+        pmIdFieldWrap.style.display = '';
+        pmCustomId.value = '';
+        pmCategory.value = catalogCategoryFilter !== 'all' ? catalogCategoryFilter : 'videojuegos';
+        pmName.value = '';
+        pmAvailable.value = 'true';
+        pmPlansContainer.innerHTML = '';
+        productModalTitle.textContent = 'Crear nuevo producto';
+        pmPlansLabel.textContent = 'Items iniciales del producto';
+        addPlanDraftRow('', pmCategory.value, { name: '', price: 1.00, group: 'Plan', available: true });
+        productModal.classList.add('open');
+        return;
+      }
+
       const prod = getMergedCatalog().find((p) => p.id === prodId);
       if (!prod) return;
 
+      pmIdFieldWrap.style.display = 'none';
       pmId.value = prod.id;
       pmMode.value = mode;
       pmCategory.value = prod.category;
@@ -1333,7 +2029,7 @@
           available: true
         });
       } else {
-        productModalTitle.textContent = `Editar: ${prod.name}`;
+        productModalTitle.textContent = `Editar items: ${prod.name}`;
         pmPlansLabel.textContent = 'Items agregados (puedes editar o quitar)';
         const existing = prod.customPlans || [];
         if (existing.length) {
@@ -1351,6 +2047,7 @@
       productModal.classList.add('open');
     }
 
+    document.getElementById('openNewProductBtn').addEventListener('click', () => openProductModal('', 'create'));
     document.getElementById('addPlanRowBtn').addEventListener('click', () => {
       addPlanDraftRow(pmId.value, pmCategory.value);
     });
@@ -1358,18 +2055,23 @@
     document.getElementById('cancelProductModalBtn').addEventListener('click', () => productModal.classList.remove('open'));
     document.getElementById('closeReceiptModal').addEventListener('click', () => receiptModal.classList.remove('open'));
     document.getElementById('closeReceiptModalBtn').addEventListener('click', () => receiptModal.classList.remove('open'));
+    exportCsvBtn.addEventListener('click', exportOrdersCsv);
     receiptModal.addEventListener('click', (e) => { if (e.target === receiptModal) receiptModal.classList.remove('open'); });
+    productModal.addEventListener('click', (e) => { if (e.target === productModal) productModal.classList.remove('open'); });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        receiptModal.classList.remove('open');
+        productModal.classList.remove('open');
+      }
+    });
 
     document.getElementById('productForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      if (!ensureUnlockedOrPrompt()) return;
 
-      const prodId = pmId.value;
       const mode = pmMode.value;
-      const prod = getMergedCatalog().find((p) => p.id === prodId);
-      if (!prod) return;
-
-      const name = pmName.value.trim() || prod.name;
+      const name = pmName.value.trim();
       const category = pmCategory.value;
       const available = pmAvailable.value === 'true';
 
@@ -1380,7 +2082,17 @@
         available: row.querySelector('[data-pf="available"]').value === 'true'
       })).filter((p) => p.name);
 
-      const currentCustom = Array.isArray(prod.customPlans) ? [...prod.customPlans] : [];
+      let prodId = pmId.value;
+      if (mode === 'create') {
+        prodId = slugifyId(pmCustomId.value || name);
+        if (!prodId) return alert('Ingresa un nombre o ID válido para el producto.');
+        if (catalogOverrides[prodId] || DEFAULT_CATALOG.some((p) => p.id === prodId)) {
+          return alert('Ya existe un producto con ese ID.');
+        }
+      }
+
+      const prod = getMergedCatalog().find((p) => p.id === prodId);
+      const currentCustom = Array.isArray(prod?.customPlans) ? [...prod.customPlans] : [];
       const nextCustomPlans = mode === 'add'
         ? [...currentCustom, ...formPlans]
         : formPlans;
@@ -1388,7 +2100,7 @@
       const prevPO = catalogOverrides[prodId]?.plan_overrides || {};
       const plan_overrides = {
         ...prevPO,
-        __meta: { name, category },
+        __meta: { name: name || prod?.name || prodId, category },
         __custom_plans: nextCustomPlans
       };
 
@@ -1405,7 +2117,7 @@
 
       catalogOverrides[prodId] = { available, plan_overrides };
       productModal.classList.remove('open');
-      showToast(mode === 'add' ? `Items agregados a ${name}` : `Producto actualizado: ${name}`);
+      showToast(mode === 'create' ? `Producto creado: ${name}` : (mode === 'add' ? `Items agregados a ${name}` : `Producto actualizado: ${name}`));
       renderCatalogEditor();
     });
 
@@ -1421,16 +2133,34 @@
     tabOrdersBtn.addEventListener('click', () => setAdminTab('orders'));
     tabCatalogBtn.addEventListener('click', () => setAdminTab('catalog'));
     tabPromosBtn.addEventListener('click', () => setAdminTab('promos'));
+    tabBanksBtn.addEventListener('click', () => setAdminTab('banks'));
+    tabVerifyBtn.addEventListener('click', () => setAdminTab('verify'));
     document.getElementById('reloadCatalogBtn').addEventListener('click', loadCatalogOverrides);
     document.getElementById('catalogSearch').addEventListener('input', (e) => {
       catalogSearch = e.target.value;
       renderCatalogEditor();
     });
 
+    document.getElementById('verifySearch').addEventListener('input', (e) => {
+      verifySearchText = e.target.value;
+      renderVerifyTable();
+    });
+
+    document.querySelectorAll('.filter-chip[data-vstatus]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.filter-chip[data-vstatus]').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        verifyStatusFilter = chip.dataset.vstatus;
+        renderVerifyTable();
+      });
+    });
+
     document.getElementById('refreshBtn').addEventListener('click', () => {
-      if (!isUnlocked) return adminAuthModal.classList.add('open');
+      if (!ensureUnlockedOrPrompt()) return;
       if (activeTab === 'catalog') loadCatalogOverrides();
       else if (activeTab === 'promos') loadPromoCodes();
+      else if (activeTab === 'banks') loadBankAccounts();
+      else if (activeTab === 'verify') loadVerifications();
       else loadOrders();
     });
 
@@ -1444,38 +2174,47 @@
       });
     });
 
-    adminAuthBtn.addEventListener('click', () => {
+    googleSignInBtn.addEventListener('click', async () => {
+      googleSignInBtn.disabled = true;
+      setAuthError('');
+      try {
+        const redirectTo = `${window.location.origin}${window.location.pathname}`;
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo }
+        });
+        if (error) {
+          setAuthError(`Error al iniciar con Google: ${error.message}`);
+          googleSignInBtn.disabled = false;
+        }
+      } catch (err) {
+        setAuthError(err?.message || 'No se pudo iniciar el flujo de Google.');
+        googleSignInBtn.disabled = false;
+      }
+    });
+
+    adminAuthBtn.addEventListener('click', async () => {
       if (isUnlocked) {
+        await supabaseClient.auth.signOut();
         isUnlocked = false;
-        sessionStorage.removeItem(AUTH_STORAGE_KEY);
+        activeAdminEmail = '';
         syncAuthUI();
         showToast('Sesión cerrada');
       } else {
+        setAuthError('');
         adminAuthModal.classList.add('open');
       }
     });
 
     document.getElementById('closeAdminAuth').addEventListener('click', () => {
-      isUnlocked = false;
-      sessionStorage.removeItem(AUTH_STORAGE_KEY);
-      syncAuthUI();
+      adminAuthModal.classList.remove('open');
     });
 
-    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const user = document.getElementById('adminUser').value.trim().toUpperCase();
-      const pass = document.getElementById('adminPassword').value.trim().toUpperCase();
-      if (user !== ADMIN_USER || pass !== ADMIN_PASS) {
-        isUnlocked = false;
-        sessionStorage.removeItem(AUTH_STORAGE_KEY);
-        syncAuthUI();
-        return alert('Credenciales incorrectas. Usa USUARIO: ADMIN y CONTRASEÑA: ADMIN.');
-      }
-      isUnlocked = true;
-      sessionStorage.setItem(AUTH_STORAGE_KEY, '1');
-      syncAuthUI();
-      showToast('Acceso concedido');
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      handleSession(session);
     });
+
+    supabaseClient.auth.getSession().then(({ data }) => handleSession(data.session));
 
     supabaseClient
       .channel('admin-orders-rt')
@@ -1490,9 +2229,22 @@
         if (!isUnlocked) return;
         if (activeTab === 'promos') loadPromoCodes();
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'catalog_overrides' }, () => {
+        if (!isUnlocked) return;
+        if (activeTab === 'catalog') loadCatalogOverrides();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bank_accounts' }, () => {
+        if (!isUnlocked) return;
+        if (activeTab === 'banks') loadBankAccounts();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'player_verifications' }, (payload) => {
+        if (!isUnlocked) return;
+        if (activeTab === 'verify') loadVerifications();
+        if (payload.eventType === 'INSERT' && payload.new?.player_id) {
+          showToast(`ID pendiente por verificar: ${payload.new.player_id}`);
+        }
+      })
       .subscribe();
-
-    syncAuthUI();
   </script>
 </body>
 </html>

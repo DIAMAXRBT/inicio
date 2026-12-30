@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090c10" />
+  <title>Factura · DIAMAX RBT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #090c10; --panel: #10161d; --panel-2: #161f29; --line: #23303d;
+      --ink: #eef3f8; --muted: #8b9bb0; --signal: #38e58d; --warn: #fbbf24; --danger: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.55; min-height: 100dvh; -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(9, 12, 16, 0.92); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 860px; margin: 0 auto; padding: 0.75rem 1.25rem;
+      display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 0.55rem; color: var(--ink); text-decoration: none; font-weight: 700; }
+    .brand-box {
+      width: 30px; height: 30px; border-radius: 6px; background: var(--signal); color: #06130c;
+      display: grid; place-items: center; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; font-weight: 700;
+    }
+    .country-tag {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--signal);
+      border: 1px solid rgba(56, 229, 141, 0.35); padding: 0.12rem 0.38rem; border-radius: 4px;
+    }
+    .actions { margin-left: auto; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .btn {
+      background: var(--panel); border: 1px solid var(--line); color: var(--ink);
+      padding: 0.48rem 0.85rem; border-radius: 8px; font-size: 0.84rem; font-weight: 700;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;
+    }
+    .btn:hover { border-color: var(--signal); color: var(--signal); }
+    .btn-primary { background: var(--signal); color: #05110a; border-color: var(--signal); }
+    .btn-primary:hover { color: #05110a; opacity: 0.92; }
+
+    .wrap { max-width: 860px; margin: 1.75rem auto 3.5rem; padding: 0 1.25rem; }
+    .invoice {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+      padding: 1.85rem; display: flex; flex-direction: column; gap: 1.5rem;
+    }
+    .inv-head {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 1rem; flex-wrap: wrap; padding-bottom: 1.25rem; border-bottom: 1px solid var(--line);
+    }
+    .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--signal); letter-spacing: 0.08em; }
+    h1 { font-size: clamp(1.5rem, 3vw, 2.05rem); letter-spacing: -0.025em; margin-top: 0.25rem; }
+    .meta-right { text-align: right; }
+    .status-pill {
+      display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; font-weight: 700;
+      padding: 0.24rem 0.68rem; border-radius: 999px;
+      color: var(--signal); background: rgba(56, 229, 141, 0.12); border: 1px solid rgba(56, 229, 141, 0.35);
+    }
+    .status-pill.pending { color: var(--warn); background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.35); }
+    .status-pill.rejected { color: var(--danger); background: rgba(248, 113, 113, 0.12); border-color: rgba(248, 113, 113, 0.35); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+    .box {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 1rem;
+      display: flex; flex-direction: column; gap: 0.28rem; font-size: 0.9rem;
+    }
+    .box-title { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; margin-bottom: 0.2rem; }
+    .muted { color: var(--muted); }
+    .note-box {
+      background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3);
+      color: #fde68a; border-radius: 10px; padding: 0.75rem 0.95rem; font-size: 0.88rem;
+    }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 0.78rem 0.9rem; text-align: left; border-bottom: 1px solid var(--line); }
+    th { background: var(--panel-2); color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 0.74rem; text-transform: uppercase; }
+    tr:last-child td { border-bottom: 0; }
+    .num { text-align: right; font-family: 'JetBrains Mono', monospace; }
+
+    .totals {
+      margin-left: auto; width: min(340px, 100%);
+      background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+      padding: 1rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.92rem;
+    }
+    .total-row { display: flex; justify-content: space-between; gap: 1rem; }
+    .grand-total {
+      padding-top: 0.55rem; margin-top: 0.25rem; border-top: 1px solid var(--line);
+      font-size: 1.08rem; font-weight: 700; color: var(--signal);
+    }
+
+    .inv-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.75rem; font-size: 0.83rem; color: var(--muted);
+      padding-top: 1rem; border-top: 1px solid var(--line);
+    }
+
+    @media print {
+      body { background: #fff; color: #111; }
+      .topbar, .actions { display: none !important; }
+      .invoice { background: #fff; border: 1px solid #d1d5db; }
+      .box, table, th, .totals, .note-box { background: #fff; border-color: #d1d5db; color: #111; }
+      .muted, th { color: #4b5563; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-box">DR</span>
+        <span>DIAMAX RBT</span>
+        <span class="country-tag">EC</span>
+      </a>
+      <div class="actions">
+        <a href="index.html" class="btn">Tienda</a>
+        <button type="button" class="btn" id="copySummaryBtn">Copiar resumen</button>
+        <button type="button" class="btn btn-primary" id="printBtn">Imprimir / PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <article class="invoice" aria-label="Comprobante de pedido">
+      <div class="inv-head">
+        <div>
+          <span class="eyebrow">COMPROBANTE DIGITAL · SUPABASE + ECUADOR</span>
+          <h1 id="invoiceTitle">Factura · DIAMAX RBT</h1>
+          <p class="muted mono" id="orderCodeDisplay">Cargando...</p>
+        </div>
+        <div class="meta-right">
+          <span class="status-pill pending" id="statusBadge">CARGANDO</span>
+          <p class="muted mono" id="dateDisplay" style="margin-top:0.45rem;font-size:0.82rem;">-</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="box">
+          <span class="box-title">Emisor</span>
+          <strong>DIAMAX RBT Ecuador</strong>
+          <span class="muted">Pedro Carbo, Guayas · Operación Local</span>
+          <span class="mono muted">Moneda: USD</span>
+        </div>
+        <div class="box">
+          <span class="box-title">Cliente y pago</span>
+          <strong id="customerName">-</strong>
+          <span class="muted" id="customerTarget">ID / Línea / CI: -</span>
+          <span class="mono muted" id="bankDisplay">Banco: -</span>
+          <span class="mono muted" id="paymentMethodDisplay">Método: -</span>
+          <span class="mono muted" id="payCodeDisplay">Código / Ref: -</span>
+        </div>
+      </div>
+
+      <div class="note-box" id="noteBox" style="display:none;"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto / Detalle</th>
+              <th>Destino</th>
+              <th class="num">Cant.</th>
+              <th class="num">P. Unit.</th>
+              <th class="num">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="totals">
+        <div class="total-row">
+          <span class="muted">Subtotal</span>
+          <span class="mono" id="subtotalDisplay">$0.00</span>
+        </div>
+        <div class="total-row">
+          <span class="muted">Descuento</span>
+          <span class="mono" id="discountDisplay">-$0.00</span>
+        </div>
+        <div class="total-row grand-total">
+          <span>Total USD</span>
+          <span class="mono" id="totalDisplay">$0.00</span>
+        </div>
+      </div>
+
+      <div class="inv-foot">
+        <span>Conserve este comprobante para soporte o revisión de reembolso.</span>
+        <span class="mono" id="sourceLabel">Fuente: conectando...</span>
+      </div>
+    </article>
+  </main>
+
+  <script src="supabase-config.js" onerror="void(0)"></script>
+  <script>
+    (async () => {
+      const params = new URLSearchParams(window.location.search);
+      const queryOrder = (params.get('order') || params.get('code') || '').trim();
+      const queryInvoice = (params.get('n') || params.get('invoice') || '').trim();
+
+      const SUPABASE_URL =
+        window.SUPABASE_URL ||
+        window.__SUPABASE_URL__ ||
+        'https://knirmqyfcvobehjaoqjd.supabase.co';
+      const SUPABASE_ANON_KEY =
+        window.SUPABASE_ANON_KEY ||
+        window.SUPABASE_PUBLISHABLE_KEY ||
+        window.__SUPABASE_ANON_KEY__ ||
+        'sb_publishable_J8O2Be_Tvcj91QeAObeIHw_ksgCtTQs';
+
+      const money = (n) => `$${Number(n || 0).toFixed(2)}`;
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function parseJsonSafe(v) {
+        if (!v) return null;
+        if (typeof v === 'object') return v;
+        try { return JSON.parse(v); } catch (_) { return null; }
+      }
+
+      async function fetchOrderFromSupabase() {
+        if (!window.supabase || !SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const attempts = [];
+        if (queryOrder) {
+          attempts.push((q) => q.eq('order_code', queryOrder));
+          attempts.push((q) => q.eq('order_code', queryOrder.toUpperCase()));
+          attempts.push((q) => q.eq('code', queryOrder));
+          attempts.push((q) => q.eq('payment_code', queryOrder));
+        }
+        if (queryInvoice) {
+          const num = Number(queryInvoice.replace(/\D/g, ''));
+          if (!Number.isNaN(num)) {
+            attempts.push((q) => q.eq('invoice_number', num));
+            attempts.push((q) => q.eq('invoice_no', num));
+          }
+          attempts.push((q) => q.eq('invoice_number', queryInvoice));
+        }
+
+        for (const applyFilter of attempts) {
+          try {
+            const { data, error } = await applyFilter(sb.from('orders').select('*')).limit(1);
+            if (!error && Array.isArray(data) && data.length) {
+              return { row: data[0], source: 'Supabase · orders' };
+            }
+          } catch (_) {}
+        }
+        return null;
+      }
+
+      function fetchOrderFromLocal() {
+        const keys = ['diamaxrbt_orders', 'mitadpay_orders', 'orders_cache', 'diamaxrbt_last_order', 'mitadpay_last_order'];
+        for (const k of keys) {
+          const parsed = parseJsonSafe(localStorage.getItem(k));
+          if (!parsed) continue;
+          const list = Array.isArray(parsed) ? parsed : [parsed];
+          const found = list.find((o) => {
+            const codeMatch = queryOrder && String(o.code || o.order_code || o.id || '').toUpperCase() === queryOrder.toUpperCase();
+            const invMatch = queryInvoice && String(o.invoice_number || o.invoice || o.n || '').replace(/\D/g, '') === queryInvoice.replace(/\D/g, '');
+            return codeMatch || invMatch;
+          });
+          if (found) return { row: found, source: `localStorage · ${k}` };
+        }
+        return null;
+      }
+
+      const result = (await fetchOrderFromSupabase()) || fetchOrderFromLocal();
+
+      if (!result || !result.row) {
+        const invDisplay = queryInvoice ? queryInvoice.replace(/\D/g, '').padStart(6, '0') : '—';
+        document.title = `Factura ${invDisplay} · DIAMAX RBT`;
+        document.getElementById('invoiceTitle').textContent = `Factura #${invDisplay} · DIAMAX RBT`;
+        document.getElementById('orderCodeDisplay').textContent = `Código: ${queryOrder || 'No especificado'}`;
+        const badge = document.getElementById('statusBadge');
+        badge.textContent = 'NO ENCONTRADA';
+        badge.className = 'status-pill rejected';
+        document.getElementById('itemsBody').innerHTML = `
+          <tr><td colspan="5" class="muted" style="text-align:center;padding:1.25rem;">
+            No se encontró el pedido en Supabase. Revisa el código <code>${esc(queryOrder || queryInvoice)}</code> o la política RLS de <code>orders</code>.
+          </td></tr>`;
+        document.getElementById('sourceLabel').textContent = 'Fuente: sin datos';
+        return;
+      }
+
+      const r = result.row;
+      const invMap = parseJsonSafe(localStorage.getItem('mitadpay_order_invoices_v1')) || {};
+      const code = r.order_code || r.code || queryOrder || '—';
+      const invRaw = r.invoice_number ?? r.invoice_no ?? invMap[code] ?? queryInvoice ?? '000001';
+      const invNum = String(invRaw).replace(/\D/g, '').padStart(6, '0') || '000001';
+
+      document.title = `Factura ${invNum} · DIAMAX RBT`;
+      document.getElementById('invoiceTitle').textContent = `Factura #${invNum} · DIAMAX RBT`;
+      document.getElementById('orderCodeDisplay').textContent = `Código: ${code}`;
+
+      const statusText = String(r.status || r.payment_status || 'PENDIENTE').toUpperCase();
+      const badge = document.getElementById('statusBadge');
+      badge.textContent = statusText;
+      badge.className = 'status-pill';
+      if (statusText.includes('PEND') || statusText.includes('VERIF')) badge.classList.add('pending');
+      if (statusText.includes('RECH') || statusText.includes('CANCEL')) badge.classList.add('rejected');
+
+      const created = r.created_at || r.createdAt || r.fecha;
+      const d = created ? new Date(created) : null;
+      document.getElementById('dateDisplay').textContent = d && !isNaN(d.getTime())
+        ? d.toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
+        : '-';
+
+      const rawItems = parseJsonSafe(r.items) || parseJsonSafe(r.cart_items) || [];
+      const firstAccount = Array.isArray(rawItems) && rawItems[0]?.account ? rawItems[0].account : '';
+      const targetText = [firstAccount, r.customer_cedula ? `CI ${r.customer_cedula}` : ''].filter(Boolean).join(' · ') || '-';
+
+      document.getElementById('customerName').textContent = r.customer_name || r.customerName || 'Cliente';
+      document.getElementById('customerTarget').textContent = `ID / Línea / CI: ${targetText}`;
+      document.getElementById('bankDisplay').textContent = `Banco: ${r.bank_name || r.bank || '-'}`;
+      document.getElementById('paymentMethodDisplay').textContent = `Método: ${r.payment_method || r.method || '-'}`;
+      document.getElementById('payCodeDisplay').textContent = `Código / Ref: ${r.payment_code || r.pay_code || code}`;
+
+      const note = r.admin_note || r.note || '';
+      if (note) {
+        const noteBox = document.getElementById('noteBox');
+        noteBox.textContent = `Nota: ${note}`;
+        noteBox.style.display = 'block';
+      }
+
+      let items = Array.isArray(rawItems) && rawItems.length ? rawItems : [];
+      if (!items.length) {
+        const totalFallback = Number(r.total_usd ?? r.total ?? r.amount ?? 0);
+        items = [{
+          productName: r.product_name || 'Pedido DIAMAX RBT',
+          planName: '',
+          account: targetText,
+          qty: 1,
+          price: totalFallback
+        }];
+      }
+
+      const grouped = new Map();
+      for (const it of items) {
+        const prod = String(it.productName || it.name || it.title || 'Producto').trim();
+        const plan = String(it.planName || '').trim();
+        const label = plan ? `${prod} (${plan})` : prod;
+        const dest = String(it.account || it.target || firstAccount || '-').trim();
+        const unit = Number(it.price ?? it.unit_price ?? it.unitPrice ?? 0);
+        const qty = Math.max(1, Number(it.qty ?? it.quantity ?? 1));
+        const key = `${label.toLowerCase()}||${dest.toLowerCase()}||${unit}`;
+        if (!grouped.has(key)) {
+          grouped.set(key, { label, dest, qty, unit, sub: Number((unit * qty).toFixed(2)) });
+        } else {
+          const row = grouped.get(key);
+          row.qty += qty;
+          row.sub = Number((row.sub + unit * qty).toFixed(2));
+        }
+      }
+
+      const rows = [...grouped.values()];
+      const subtotal = rows.reduce((s, x) => s + x.sub, 0);
+
+      document.getElementById('itemsBody').innerHTML = rows.map((row) => `
+        <tr>
+          <td><strong>${esc(row.label)}</strong></td>
+          <td class="mono muted">${esc(row.dest)}</td>
+          <td class="num">${row.qty}</td>
+          <td class="num">${money(row.unit)}</td>
+          <td class="num">${money(row.sub)}</td>
+        </tr>`).join('');
+
+      const discount = Math.max(0, Number(r.discount_usd ?? r.discount ?? 0));
+      const total = r.total_usd != null || r.total != null || r.amount != null
+        ? Number(r.total_usd ?? r.total ?? r.amount)
+        : Math.max(0, subtotal - discount);
+
+      document.getElementById('subtotalDisplay').textContent = money(subtotal);
+      document.getElementById('discountDisplay').textContent = `-${money(discount)}`;
+      document.getElementById('totalDisplay').textContent = money(total);
+      document.getElementById('sourceLabel').textContent = `Fuente: ${result.source}`;
+
+      document.getElementById('printBtn').addEventListener('click', () => window.print());
+      document.getElementById('copySummaryBtn').addEventListener('click', async () => {
+        const txt = [
+          `DIAMAX RBT EC · Factura #${invNum}`,
+          `Pedido: ${code}`,
+          `Estado: ${statusText}`,
+          `Banco: ${r.bank_name || r.bank || '-'}`,
+          `Total: ${money(total)}`
+        ].join('\n');
+        try {
+          await navigator.clipboard.writeText(txt);
+          const btn = document.getElementById('copySummaryBtn');
+          const old = btn.textContent;
+          btn.textContent = 'Copiado';
+          setTimeout(() => { btn.textContent = old; }, 1600);
+        } catch (_) {}
+      });
+    })();
+  </script>
+</body>
+</html>

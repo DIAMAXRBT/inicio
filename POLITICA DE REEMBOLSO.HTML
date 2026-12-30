@@ -4,14 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#090c10" />
-  <title>Política de Reembolso · MitadPay EC</title>
+  <title>Política de Reembolso · DIAMAX RBT EC</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #090c10; --panel: #10161d; --line: #23303d; --ink: #eef3f8;
-      --muted: #8b9bb0; --signal: #38e58d; --danger: #f05252;
+      --bg: #090c10; --panel: #10161d; --panel-2: #16202b; --line: #23303d; --ink: #eef3f8;
+      --muted: #8b9bb0; --signal: #38e58d; --danger: #f05252; --warn: #eab308; --info: #38bdf8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -44,14 +45,18 @@
       text-decoration: none; padding: 0.45rem 0.8rem; border-radius: 8px; font-size: 0.84rem; font-weight: 600;
     }
     .nav-link.active { border-color: var(--signal); color: var(--signal); }
-    .wrap { max-width: 1040px; margin: 1.75rem auto 4rem; padding: 0 1.25rem; }
+    .wrap { max-width: 1040px; margin: 1.75rem auto 4rem; padding: 0 1.25rem; display: flex; flex-direction: column; gap: 1.15rem; }
     .hero {
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-      padding: 1.75rem; margin-bottom: 1.15rem;
+      padding: 1.75rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
     }
     .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--signal); letter-spacing: 0.08em; margin-bottom: 0.45rem; }
     h1 { font-size: clamp(1.65rem, 3.2vw, 2.3rem); letter-spacing: -0.025em; margin-bottom: 0.45rem; }
     .lead { color: var(--muted); font-size: 0.95rem; }
+    .btn-refund {
+      background: var(--signal); color: #05130b; border: none; border-radius: 10px;
+      padding: 0.8rem 1.15rem; font-weight: 700; font-size: 0.92rem; cursor: pointer;
+    }
     .doc-card {
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
       padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem;
@@ -61,6 +66,87 @@
     .doc-section ul { padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.35rem; }
     .pill-ok { color: var(--signal); font-weight: 700; }
     .pill-no { color: #f87171; font-weight: 700; }
+
+    /* Chat de reembolso */
+    .refund-box {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+      padding: 1.35rem; display: none; flex-direction: column; gap: 1rem;
+    }
+    .refund-box.open { display: flex; }
+    .legend { display: flex; gap: 0.85rem; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 0.35rem; vertical-align: middle; }
+    .dot-red { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+    .dot-green { background: var(--signal); box-shadow: 0 0 8px var(--signal); }
+    .dot-yellow { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .dot-blue { background: var(--info); box-shadow: 0 0 8px var(--info); }
+
+    .form-grid { display: grid; gap: 0.75rem; }
+    select, textarea, input.chat-input {
+      width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--ink);
+      border-radius: 10px; padding: 0.7rem 0.85rem; font-family: inherit; font-size: 0.9rem;
+    }
+    textarea { min-height: 96px; resize: vertical; }
+    .btn-secondary {
+      background: var(--panel-2); color: var(--ink); border: 1px solid var(--line);
+      border-radius: 9px; padding: 0.65rem 0.95rem; font-weight: 600; cursor: pointer;
+    }
+
+    .chat-shell {
+      border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg);
+      display: none; flex-direction: column;
+    }
+    .chat-shell.active { display: flex; }
+    .chat-head {
+      padding: 0.85rem 1rem; background: var(--panel-2); border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+    }
+    .status-chip {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      padding: 0.28rem 0.68rem; border-radius: 999px; border: 1px solid var(--line);
+      font-size: 0.78rem; font-weight: 700; background: var(--bg);
+    }
+    .messages {
+      padding: 1rem; display: flex; flex-direction: column; gap: 0.65rem;
+      max-height: 360px; overflow-y: auto;
+    }
+    .msg {
+      max-width: 82%; padding: 0.65rem 0.85rem; border-radius: 12px;
+      background: var(--panel); border: 1px solid var(--line); font-size: 0.9rem;
+    }
+    .msg.user { align-self: flex-end; border-color: rgba(56, 229, 141, 0.35); background: #10231c; }
+    .msg.system { align-self: center; max-width: 95%; font-size: 0.8rem; color: var(--muted); }
+    .msg-meta {
+      margin-top: 0.28rem; display: flex; justify-content: flex-end; align-items: center;
+      gap: 0.35rem; font-size: 0.72rem; color: var(--muted);
+    }
+    .checks { font-weight: 700; letter-spacing: -0.08em; }
+    .checks.sent { color: var(--muted); }
+    .checks.delivered { color: #cbd5e1; }
+    .checks.read { color: var(--info); }
+
+    .typing-row {
+      padding: 0 1rem 0.55rem; min-height: 24px; display: flex; align-items: center; gap: 0.45rem;
+      font-size: 0.78rem; color: var(--muted);
+    }
+    .dots { display: inline-flex; gap: 3px; }
+    .dots i {
+      width: 5px; height: 5px; border-radius: 50%; background: var(--signal);
+      animation: bounce 1.1s infinite ease-in-out;
+    }
+    .dots i:nth-child(2) { animation-delay: 0.15s; }
+    .dots i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    .chat-foot {
+      padding: 0.75rem; background: var(--panel-2); border-top: 1px solid var(--line);
+      display: flex; gap: 0.55rem;
+    }
+    .locked-note {
+      padding: 0.75rem 1rem; background: rgba(234, 179, 8, 0.08);
+      border-top: 1px solid rgba(234, 179, 8, 0.3); color: #fde047; font-size: 0.84rem;
+    }
     .footer {
       max-width: 1040px; margin: 0 auto; padding: 1.25rem; border-top: 1px solid var(--line);
       display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; font-size: 0.82rem; color: var(--muted);
@@ -73,14 +159,14 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a href="index.html" class="brand">
-        <span class="brand-box">MP</span>
-        <span>MitadPay</span>
+        <span class="brand-box">DR</span>
+        <span>DIAMAX RBT</span>
         <span class="country-tag">EC</span>
       </a>
       <nav class="nav-links" aria-label="Navegación legal">
         <a href="index.html" class="nav-link">Tienda</a>
+        <a href="index.html#refund-chat" class="nav-link">Chat de reembolso</a>
         <a href="quien-somos.html" class="nav-link">Quiénes somos</a>
-        <a href="empleo.html" class="nav-link">Empleo</a>
         <a href="FAQ.HTML" class="nav-link">FAQ</a>
         <a href="POLITICA%20DE%20REEMBOLSO.HTML" class="nav-link active">Reembolsos</a>
       </nav>
@@ -89,9 +175,67 @@
 
   <main class="wrap">
     <section class="hero">
-      <p class="eyebrow">GARANTÍA Y DEVOLUCIONES · ECUADOR</p>
-      <h1>Política de Reembolso</h1>
-      <p class="lead">Condiciones bajo las cuales procede reembolso, reposición o crédito en cuenta dentro de MitadPay EC.</p>
+      <div>
+        <p class="eyebrow">GARANTÍA Y DEVOLUCIONES · ECUADOR</p>
+        <h1>Política de Reembolso</h1>
+        <p class="lead">Condiciones bajo las cuales procede reembolso, reposición o crédito en cuenta dentro de DIAMAX RBT EC.</p>
+      </div>
+      <button type="button" class="btn-refund" id="btnWantRefund">Quiero un reembolso</button>
+    </section>
+
+    <section class="refund-box" id="refundFlowBox">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+        <div>
+          <p class="eyebrow" style="margin-bottom:0.15rem;">SOLICITUD Y CHAT EN VIVO</p>
+          <h2 id="refundUserTitle">Usuario: Invitado</h2>
+        </div>
+        <div class="legend">
+          <span><i class="dot dot-red"></i>Cerrado y no aprobado</span>
+          <span><i class="dot dot-green"></i>Cerrado y aprobado</span>
+          <span><i class="dot dot-yellow"></i>Pendiente de agente</span>
+          <span><i class="dot dot-blue"></i>Agente conectado</span>
+        </div>
+      </div>
+
+      <form class="form-grid" id="refundCreateForm">
+        <label for="orderSelect" class="mono" style="font-size:0.8rem;color:var(--muted);">1. Elige el pedido registrado en tu cuenta</label>
+        <select id="orderSelect" required>
+          <option value="">Cargando tus pedidos…</option>
+        </select>
+
+        <label for="reasonInput" class="mono" style="font-size:0.8rem;color:var(--muted);">2. Escribe el motivo de tu reembolso</label>
+        <textarea id="reasonInput" required placeholder="Explica qué ocurrió con tu pedido (ej. pago verificado sin entrega)…"></textarea>
+
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+          <button type="submit" class="btn-refund" id="submitRefundBtn">Enviar motivo y abrir chat</button>
+          <button type="button" class="btn-secondary" id="loadExistingCaseBtn">Ver caso existente</button>
+        </div>
+      </form>
+
+      <div class="chat-shell" id="refundChatShell">
+        <div class="chat-head">
+          <div>
+            <strong class="mono" id="chatOrderLabel">Pedido EC-...</strong>
+            <div style="font-size:0.8rem;color:var(--muted);" id="chatCustomerLabel">Cliente</div>
+          </div>
+          <span class="status-chip" id="statusChip">
+            <i class="dot dot-yellow" id="statusDot"></i>
+            <span id="statusText">Pendiente de un agente de soporte</span>
+          </span>
+        </div>
+
+        <div class="messages" id="chatMessages"></div>
+        <div class="typing-row" id="typingRow"></div>
+
+        <div class="locked-note" id="chatLockedNote">
+          Tu motivo ya fue enviado. Por seguridad, el chat queda bloqueado para nuevos mensajes tuyos hasta que soporte habilite respuesta o cierre el caso.
+        </div>
+
+        <form class="chat-foot" id="chatSendForm" style="display:none;">
+          <input type="text" class="chat-input" id="chatMessageInput" placeholder="Escribe tu respuesta…" autocomplete="off" />
+          <button type="submit" class="btn-refund">Enviar</button>
+        </form>
+      </div>
     </section>
 
     <article class="doc-card">
@@ -112,16 +256,11 @@
           <li>Sanciones, bloqueos o cambios de región aplicados directamente por el editor del juego o plataforma.</li>
         </ul>
       </section>
-
-      <section class="doc-section">
-        <h2>3. Cómo solicitar revisión</h2>
-        <p>Ten a la mano tu código de pedido (<code>EC-...</code>), código de pago (si aplica) y el detalle del producto. Una vez aprobada la devolución, se emitirá por el mismo medio o como saldo interno según corresponda.</p>
-      </section>
     </article>
   </main>
 
   <footer class="footer">
-    <span>MitadPay Ecuador · Valores en USD</span>
+    <span>DIAMAX RBT Ecuador · Valores en USD</span>
     <div style="display:flex;gap:1rem;flex-wrap:wrap;">
       <a href="index.html">Tienda</a>
       <a href="quien-somos.html">Quiénes somos</a>
@@ -130,5 +269,213 @@
       <a href="FAQ.HTML">FAQ</a>
     </div>
   </footer>
+
+  <script>
+    const SUPABASE_URL = 'https://knirmqyfcvobehjaoqjd.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_J8O2Be_Tvcj91QeAObeIHw_ksgCtTQs';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const STATUS_META = {
+      pending_agent: { label: 'Pendiente de un agente de soporte', dot: 'dot-yellow', closed: false },
+      agent_connected: { label: 'Se conectó el agente', dot: 'dot-blue', closed: false },
+      approved_closed: { label: 'Cerrado y aprobado', dot: 'dot-green', closed: true },
+      rejected_closed: { label: 'Cerrado y no aprobado', dot: 'dot-red', closed: true }
+    };
+
+    let currentUser = null;
+    let customerName = 'Cliente';
+    let activeCase = null;
+    let messages = [];
+    let typingTimeout = null;
+    let channel = null;
+
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function getSavedOrderCodes() {
+      try {
+        const arr = JSON.parse(localStorage.getItem('mitadpay_my_orders_v1') || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch { return []; }
+    }
+
+    async function loadUserAndOrders() {
+      const { data: sess } = await sb.auth.getSession();
+      currentUser = sess?.session?.user || null;
+
+      if (currentUser?.id) {
+        const { data: prof } = await sb.from('profiles').select('full_name,username').eq('id', currentUser.id).maybeSingle();
+        customerName = prof?.full_name || prof?.username || currentUser.email || 'Cliente';
+      }
+      $('refundUserTitle').textContent = `Usuario: ${customerName}`;
+
+      const codes = [...new Set(getSavedOrderCodes().map((c) => String(c).toUpperCase()))];
+      const rows = new Map();
+
+      if (currentUser?.id) {
+        const { data } = await sb.from('orders').select('order_code,total_usd,status').eq('user_id', currentUser.id).limit(30);
+        (data || []).forEach((r) => rows.set(r.order_code, r));
+      }
+      if (codes.length) {
+        const { data } = await sb.from('orders').select('order_code,total_usd,status').in('order_code', codes).limit(30);
+        (data || []).forEach((r) => rows.set(r.order_code, r));
+      }
+
+      const sel = $('orderSelect');
+      const list = [...rows.values()];
+      if (!list.length) {
+        sel.innerHTML = '<option value="">No hay pedidos registrados en tu cuenta</option>';
+        return;
+      }
+      sel.innerHTML = list.map((o) =>
+        `<option value="${esc(o.order_code)}">${esc(o.order_code)} · $${Number(o.total_usd || 0).toFixed(2)} (${esc(o.status || 'pendiente')})</option>`
+      ).join('');
+    }
+
+    function renderChecks(m) {
+      if (m.sender_role !== 'user') return '';
+      if (m.read_at) return '<span class="checks read" title="Leído">✓✓</span>';
+      if (activeCase?.agent_online || m.delivered) return `<span class="checks ${activeCase?.agent_online ? 'delivered' : 'sent'}">${activeCase?.agent_online ? '✓✓' : '✓'}</span>`;
+      return '<span class="checks sent">✓</span>';
+    }
+
+    function renderChat() {
+      if (!activeCase) return;
+      $('refundChatShell').classList.add('active');
+      $('chatOrderLabel').textContent = `Pedido ${activeCase.order_code}`;
+      $('chatCustomerLabel').textContent = `Usuario: ${activeCase.customer_name}`;
+
+      const meta = STATUS_META[activeCase.status] || STATUS_META.pending_agent;
+      $('statusDot').className = `dot ${meta.dot}`;
+      $('statusText').textContent = meta.label;
+
+      $('chatMessages').innerHTML = messages.map((m) => `
+        <div class="msg ${esc(m.sender_role)}">
+          <div>${esc(m.body)}</div>
+          <div class="msg-meta">
+            <span>${esc(m.sender_name)}</span>
+            <span>${new Date(m.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+            ${renderChecks(m)}
+          </div>
+        </div>
+      `).join('');
+      $('chatMessages').scrollTop = $('chatMessages').scrollHeight;
+
+      const typingRow = $('typingRow');
+      if (activeCase.agent_typing) {
+        typingRow.innerHTML = `<span class="dots"><i></i><i></i><i></i></span><span>Agente escribiendo…</span>`;
+      } else if (activeCase.user_typing) {
+        typingRow.innerHTML = `<span class="dots"><i></i><i></i><i></i></span><span>Tú estás escribiendo…</span>`;
+      } else {
+        typingRow.innerHTML = '';
+      }
+
+      const canWrite = Boolean(activeCase.user_can_write) && !meta.closed;
+      $('chatLockedNote').style.display = canWrite ? 'none' : 'block';
+      $('chatSendForm').style.display = canWrite ? 'flex' : 'none';
+    }
+
+    async function subscribeCase(caseId) {
+      if (channel) { try { await sb.removeChannel(channel); } catch {} }
+      channel = sb.channel(`refund-case-${caseId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'refund_cases', filter: `id=eq.${caseId}` }, (p) => {
+          if (p.new) { activeCase = p.new; renderChat(); }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'refund_messages', filter: `case_id=eq.${caseId}` }, async () => {
+          await loadMessages(caseId);
+        })
+        .subscribe();
+    }
+
+    async function loadMessages(caseId) {
+      const { data } = await sb.from('refund_messages').select('*').eq('case_id', caseId).order('created_at', { ascending: true });
+      messages = data || [];
+      renderChat();
+    }
+
+    async function openCaseByOrder(orderCode) {
+      const { data } = await sb.from('refund_cases').select('*').eq('order_code', orderCode).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (!data) return alert('No existe un caso de reembolso para ese pedido.');
+      activeCase = data;
+      $('refundCreateForm').style.display = 'none';
+      await loadMessages(data.id);
+      await subscribeCase(data.id);
+    }
+
+    $('btnWantRefund').addEventListener('click', async () => {
+      $('refundFlowBox').classList.add('open');
+      $('refundFlowBox').scrollIntoView({ behavior: 'smooth' });
+      await loadUserAndOrders();
+    });
+
+    $('loadExistingCaseBtn').addEventListener('click', async () => {
+      const code = $('orderSelect').value;
+      if (!code) return alert('Selecciona un pedido.');
+      await openCaseByOrder(code);
+    });
+
+    $('refundCreateForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const orderCode = $('orderSelect').value;
+      const reason = $('reasonInput').value.trim();
+      if (!orderCode || !reason) return;
+
+      const { data: created, error } = await sb.from('refund_cases').insert({
+        order_code: orderCode,
+        user_id: currentUser?.id || null,
+        customer_name: customerName,
+        reason,
+        status: 'pending_agent',
+        user_can_write: false
+      }).select().single();
+
+      if (error) return alert('Error al crear reembolso: ' + error.message);
+
+      await sb.from('refund_messages').insert([
+        { case_id: created.id, sender_role: 'user', sender_name: customerName, body: `Motivo de reembolso: ${reason}`, delivered: true },
+        { case_id: created.id, sender_role: 'system', sender_name: 'Sistema', body: 'Caso registrado. Esperando a un agente de soporte.', delivered: true }
+      ]);
+
+      activeCase = created;
+      $('refundCreateForm').style.display = 'none';
+      await loadMessages(created.id);
+      await subscribeCase(created.id);
+    });
+
+    let typingTimer = null;
+    $('chatMessageInput').addEventListener('input', async () => {
+      if (!activeCase?.id) return;
+      await sb.from('refund_cases').update({ user_typing: true }).eq('id', activeCase.id);
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => {
+        sb.from('refund_cases').update({ user_typing: false }).eq('id', activeCase.id);
+      }, 1400);
+    });
+
+    $('chatSendForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeCase?.user_can_write) return;
+      const text = $('chatMessageInput').value.trim();
+      if (!text) return;
+      $('chatMessageInput').value = '';
+      await sb.from('refund_messages').insert({
+        case_id: activeCase.id,
+        sender_role: 'user',
+        sender_name: customerName,
+        body: text,
+        delivered: true
+      });
+      await sb.from('refund_cases').update({ user_typing: false }).eq('id', activeCase.id);
+    });
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('open') === '1') {
+      $('refundFlowBox').classList.add('open');
+      loadUserAndOrders().then(() => {
+        const order = params.get('order');
+        if (order) { $('orderSelect').value = order; openCaseByOrder(order); }
+      });
+    }
+  </script>
 </body>
 </html>

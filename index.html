@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#090c10" />
-  <title>MitadPay · Recargas y Suscripciones (EC)</title>
+  <title>DIAMAX RBT · Recargas y Suscripciones (EC)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -42,6 +42,82 @@
       outline: none;
     }
     .field textarea:focus { border-color: var(--signal); }
+    .btn-google {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      background: #ffffff;
+      color: #0b1017;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 0.68rem 0.9rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.12s ease;
+    }
+    .btn-google:hover { opacity: 0.94; }
+    .btn-google:active { transform: scale(0.99); }
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      color: var(--muted);
+      font-size: 0.76rem;
+      margin: 0.85rem 0 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .verify-result-card {
+      margin-top: 0.85rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.85rem 0.95rem;
+      display: grid;
+      gap: 0.45rem;
+    }
+    .verify-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+    }
+    .verify-stat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.5rem 0.65rem;
+    }
+    .verify-stat small {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .verify-stat strong {
+      font-size: 0.92rem;
+    }
+    .verify-pill {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .verify-pill.pendiente { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .verify-pill.verificado { background: rgba(56, 229, 141, 0.16); color: #38e58d; border: 1px solid rgba(56, 229, 141, 0.4); }
+    .verify-pill.rechazado { background: rgba(240, 82, 82, 0.16); color: #f87171; border: 1px solid rgba(240, 82, 82, 0.4); }
 
     footer.mp-mega-footer {
       border-top: 1px solid var(--line);
@@ -130,8 +206,8 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a href="#" class="brand" id="brandHomeLink">
-        <span class="brand-box">MP</span>
-        <span class="brand-text">MitadPay</span>
+        <span class="brand-box">DR</span>
+        <span class="brand-text">DIAMAX RBT</span>
         <span class="country-tag">EC</span>
       </a>
 
@@ -141,15 +217,8 @@
       </div>
 
       <div class="topbar-right">
-        <button class="btn-account" id="openProfilesViewBtn" type="button">
-          <span>Perfiles</span>
-        </button>
-        <a class="btn-account" href="torneo.html" style="text-decoration:none;">
-          <span>Torneos</span>
-        </a>
-        <button class="btn-account" id="openPaymentsBtn" type="button">
-          <span>Pagos</span>
-          <span class="cart-num" id="paymentsCount">0</span>
+        <button class="btn-account" id="openCuentaModalBtn" type="button">
+          <span>Mi cuenta</span>
         </button>
         <button class="btn-cart" id="openCartBtn" type="button">
           <span>Carrito</span>
@@ -186,6 +255,11 @@
         <span class="mono" id="bannerPhone">-</span>
       </div>
       <div class="session-actions">
+        <button class="btn-flat" id="openCuentaBannerBtn" type="button">Abrir Cuenta</button>
+        <button class="btn-flat" id="openPaymentsBtn" type="button">Pagos (<span id="paymentsCount">0</span>)</button>
+        <button class="btn-flat" id="openVerifyIdBtn" type="button">Verificar ID</button>
+        <button class="btn-flat" id="openProfilesViewBtn" type="button">Perfiles</button>
+        <a class="btn-flat" href="torneo.html" style="text-decoration:none;">Torneos</a>
         <button class="btn-flat" id="openProfileBtn" type="button">Editar Perfil</button>
         <button class="btn-flat" id="openMyPublicProfileBtn" type="button">Ver Perfil Público</button>
         <button class="btn-flat danger" id="logoutBtn" type="button">Salir</button>
@@ -280,7 +354,7 @@
   </div>
 
   <section id="profilesEmbeddedView" class="spa-view-full hidden" aria-label="Perfiles y Comunidad">
-    <iframe id="profilesIframe" class="profiles-iframe" src="about:blank" title="Perfiles MitadPay"></iframe>
+    <iframe id="profilesIframe" class="profiles-iframe" src="about:blank" title="Perfiles DIAMAX RBT"></iframe>
   </section>
 
   <div class="activity-pill" id="liveTicker">
@@ -290,6 +364,36 @@
   </div>
 
   <div class="notif-stack" id="notifStack" aria-live="polite"></div>
+
+  <!-- Modal Verificar ID (player_verifications) -->
+  <div class="backdrop" id="verifyIdModal" role="dialog" aria-modal="true">
+    <div class="dialog">
+      <div class="dialog-head">
+        <div>
+          <span class="mono checkout-kicker">VERIFICACIÓN MANUAL · ADMIN</span>
+          <h2>Verificar ID de jugador</h2>
+        </div>
+        <button class="x-btn" id="closeVerifyIdBtn" type="button" aria-label="Cerrar">×</button>
+      </div>
+
+      <p class="lead" style="font-size:0.86rem;margin-bottom:0.85rem;">
+        Envía tu ID para revisión o consulta si ya fue aprobado por el administrador (se actualiza en vivo).
+      </p>
+
+      <form id="verifyIdForm" style="display:grid;gap:0.65rem;">
+        <div class="field" style="margin-bottom:0;">
+          <label for="verifyInputId">ID del jugador / línea</label>
+          <input type="text" id="verifyInputId" required placeholder="Ej. 10105401263" autocomplete="off" />
+        </div>
+        <div style="display:flex;gap:0.5rem;">
+          <button class="btn-solid" style="flex:1;" id="submitVerifyIdBtn" type="submit">Enviar a verificar</button>
+          <button class="btn-flat" id="checkVerifyIdBtn" type="button">Consultar estado</button>
+        </div>
+      </form>
+
+      <div id="verifyIdResult"></div>
+    </div>
+  </div>
 
   <!-- Modal compartido: Transferencia Bancaria (3 pasos) y PayPal API v2 -->
   <div class="backdrop" id="bankTransferModal" role="dialog" aria-modal="true">
@@ -375,6 +479,17 @@
         </div>
         <button class="btn-solid full" id="authSubmitBtn" type="submit">Continuar</button>
       </form>
+
+      <div class="auth-divider"><span>o continúa con</span></div>
+      <button class="btn-google" id="googleSignInBtn" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.5-1.14 2.77-2.4 3.62v3.01h3.88c2.27-2.09 3.54-5.17 3.54-9.37z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.11C3.23 21.3 7.28 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.61H1.26A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.26 5.39l4.02-3.11z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.28 0 3.23 2.7 1.26 6.61l4.02 3.11c.95-2.85 3.6-4.97 6.72-4.97z"/>
+        </svg>
+        <span>Continuar con Google</span>
+      </button>
     </div>
   </div>
 
@@ -455,7 +570,7 @@
           <input
             type="text"
             id="promoCodeInput"
-            placeholder="Ej. FF10 o MITAD5"
+            placeholder="Ej. FF10 o DIAMAX5"
             autocomplete="off"
             style="flex:1;text-transform:uppercase;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:0.55rem 0.65rem;border-radius:8px;font-size:0.84rem;"
           />
@@ -480,7 +595,7 @@
     <div class="mp-footer-inner">
       <a class="mp-footer-brand" href="#storeMainView">
         <span class="mp-footer-dot"></span>
-        <span>MitadPay Ecuador</span>
+        <span>DIAMAX RBT Ecuador</span>
       </a>
 
       <div class="mp-footer-cols">
@@ -503,6 +618,7 @@
         <div>
           <h3>Empresa</h3>
           <ul>
+            <li><a href="#" id="footerCuentaLink">Mi cuenta</a></li>
             <li><a href="quien-somos.html">Quiénes somos</a></li>
             <li><a href="empleo.html">Empleos ↗</a></li>
             <li><a href="torneo.html">Torneos</a></li>
@@ -512,7 +628,7 @@
 
       <div class="mp-footer-bottom">
         <div class="mp-footer-legal">
-          <span>© MitadPay Ecuador · Valores en USD</span>
+          <span>© DIAMAX RBT Ecuador · Valores en USD</span>
           <a href="TERMINO%20Y%20CONDICION.HTML" rel="noopener noreferrer">Términos y condiciones</a>
           <a href="FAQ.HTML" rel="noopener noreferrer">FAQ</a>
           <a href="POLITICA%20DE%20REEMBOLSO.HTML" rel="noopener noreferrer">Política de reembolso</a>
@@ -530,6 +646,32 @@
     })();
   </script>
   <script src="app.js"></script>
+  <script src="cuenta.js"></script>
+  <script>
+    (() => {
+      const openBtns = [
+        document.getElementById('openCuentaModalBtn'),
+        document.getElementById('openCuentaBannerBtn'),
+        document.getElementById('footerCuentaLink')
+      ];
+
+      function openCuenta(e) {
+        if (e) e.preventDefault();
+        const tab = window.currentUser ? 'perfil' : 'login';
+        if (window.CuentaUI && typeof window.CuentaUI.open === 'function') {
+          window.CuentaUI.open(tab);
+          return;
+        }
+        window.dispatchEvent(new CustomEvent('cuenta:open', { detail: { tab } }));
+        if (!window.CuentaUI) {
+          const fallbackModal = document.getElementById(window.currentUser ? 'profileModal' : 'authModal');
+          fallbackModal?.classList.add('open');
+        }
+      }
+
+      openBtns.forEach((btn) => btn?.addEventListener('click', openCuenta));
+    })();
+  </script>
   <script>
     (() => {
       const storeMainView = document.getElementById('storeMainView');
@@ -596,6 +738,204 @@
         e.preventDefault();
         document.getElementById('openPaymentsBtn')?.click();
       });
+    })();
+  </script>
+  <script>
+    (() => {
+      const verifyModal = document.getElementById('verifyIdModal');
+      const openVerifyBtn = document.getElementById('openVerifyIdBtn');
+      const closeVerifyBtn = document.getElementById('closeVerifyIdBtn');
+      const verifyForm = document.getElementById('verifyIdForm');
+      const verifyInput = document.getElementById('verifyInputId');
+      const checkBtn = document.getElementById('checkVerifyIdBtn');
+      const resultBox = document.getElementById('verifyIdResult');
+      const toastEl = document.getElementById('toast');
+      const realtimeStatusEl = document.getElementById('realtimeStatus');
+
+      let activeWatchedPlayerId = '';
+      let toastTimer = null;
+
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+      function showLiveToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      function getClient() {
+        if (window.supabaseClient) return window.supabaseClient;
+        if (window.supabase?.createClient) {
+          window.supabaseClient = window.supabase.createClient(
+            'https://knirmqyfcvobehjaoqjd.supabase.co',
+            'sb_publishable_J8O2Be_Tvcj91QeAObeIHw_ksgCtTQs'
+          );
+          return window.supabaseClient;
+        }
+        return null;
+      }
+
+      function renderVerifyResult(row, fallbackMsg = '') {
+        if (!row) {
+          resultBox.innerHTML = `<div class="verify-result-card"><span style="color:var(--muted);font-size:0.86rem;">${esc(fallbackMsg || 'Sin registros para ese ID.')}</span></div>`;
+          return;
+        }
+        const st = String(row.status || 'pendiente').toLowerCase();
+        const label = st === 'verificado' ? 'Verificado' : (st === 'rechazado' ? 'Rechazado' : 'Pendiente');
+        resultBox.innerHTML = `
+          <div class="verify-result-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+              <strong class="mono">${esc(row.player_id)}</strong>
+              <span class="verify-pill ${esc(st)}">${esc(label)}</span>
+            </div>
+            <div class="verify-grid">
+              <div class="verify-stat"><small>Nombre</small><strong>${esc(row.nickname || 'En revisión')}</strong></div>
+              <div class="verify-stat"><small>NV</small><strong class="mono">${row.level ?? '-'}</strong></div>
+              <div class="verify-stat"><small>Likes</small><strong class="mono">${row.likes ?? '-'}</strong></div>
+            </div>
+          </div>
+        `;
+      }
+
+      async function lookupPlayerId(playerId) {
+        activeWatchedPlayerId = String(playerId || '').trim();
+        const sb = getClient();
+        if (!sb) return renderVerifyResult(null, 'No se pudo conectar con Supabase.');
+        const { data, error } = await sb
+          .from('player_verifications')
+          .select('*')
+          .eq('player_id', activeWatchedPlayerId)
+          .maybeSingle();
+        if (error) return renderVerifyResult(null, `Error: ${error.message}`);
+        if (!data) return renderVerifyResult(null, 'Ese ID aún no está registrado. Pulsa "Enviar a verificar".');
+        renderVerifyResult(data);
+      }
+
+      openVerifyBtn?.addEventListener('click', () => verifyModal?.classList.add('open'));
+      closeVerifyBtn?.addEventListener('click', () => verifyModal?.classList.remove('open'));
+      verifyModal?.addEventListener('click', (e) => { if (e.target === verifyModal) verifyModal.classList.remove('open'); });
+
+      checkBtn?.addEventListener('click', async () => {
+        const pid = (verifyInput?.value || '').trim();
+        if (!pid) return verifyInput?.focus();
+        await lookupPlayerId(pid);
+      });
+
+      verifyForm?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pid = (verifyInput?.value || '').trim();
+        if (!pid) return;
+        activeWatchedPlayerId = pid;
+        const sb = getClient();
+        if (!sb) return renderVerifyResult(null, 'No se pudo conectar con Supabase.');
+
+        const submitBtn = document.getElementById('submitVerifyIdBtn');
+        if (submitBtn) submitBtn.disabled = true;
+
+        try {
+          const { data: existing } = await sb
+            .from('player_verifications')
+            .select('*')
+            .eq('player_id', pid)
+            .maybeSingle();
+
+          if (existing) {
+            renderVerifyResult(existing);
+            return;
+          }
+
+          const { data, error } = await sb
+            .from('player_verifications')
+            .insert({ player_id: pid, status: 'pendiente' })
+            .select()
+            .single();
+
+          if (error) {
+            renderVerifyResult(null, `Error al enviar: ${error.message}`);
+          } else {
+            renderVerifyResult(data);
+            showLiveToast(`ID ${pid} enviado a verificar`);
+          }
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      });
+
+      const sb = getClient();
+      if (sb && typeof sb.channel === 'function') {
+        let verifyChannel = null;
+        let reconnectTimer = null;
+
+        const connectVerifyChannel = () => {
+          if (verifyChannel) {
+            try { sb.removeChannel(verifyChannel); } catch {}
+            verifyChannel = null;
+          }
+          verifyChannel = sb
+            .channel('index-player-verifications')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'player_verifications' }, (payload) => {
+              const row = payload.new || payload.old;
+              const pid = String(row?.player_id || '').trim();
+              if (!pid) return;
+              if (activeWatchedPlayerId && pid === activeWatchedPlayerId && payload.new) {
+                renderVerifyResult(payload.new);
+                const st = String(payload.new.status || 'pendiente').toUpperCase();
+                showLiveToast(`ID ${pid}: ${st}`);
+              }
+            })
+            .subscribe((status) => {
+              if (!realtimeStatusEl) return;
+              if (status === 'SUBSCRIBED') realtimeStatusEl.textContent = 'Realtime: en vivo';
+              else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                realtimeStatusEl.textContent = 'Realtime: reconectando…';
+                clearTimeout(reconnectTimer);
+                reconnectTimer = setTimeout(connectVerifyChannel, 3000);
+              }
+            });
+        };
+
+        connectVerifyChannel();
+        window.addEventListener('online', connectVerifyChannel);
+      }
+    })();
+  </script>
+  <script>
+    (() => {
+      const googleBtn = document.getElementById('googleSignInBtn');
+      const authModalEl = document.getElementById('authModal');
+
+      googleBtn?.addEventListener('click', async () => {
+        if (!window.supabaseClient?.auth) {
+          alert('No se pudo inicializar el cliente de autenticación.');
+          return;
+        }
+        const prevHtml = googleBtn.innerHTML;
+        googleBtn.disabled = true;
+        googleBtn.textContent = 'Redirigiendo a Google…';
+
+        try {
+          const redirectTo = `${window.location.origin}${window.location.pathname}`;
+          const { error } = await window.supabaseClient.auth.signInWithOAuth({
+            provider: 'google',
+            options: {
+              redirectTo,
+              queryParams: { prompt: 'select_account' }
+            }
+          });
+          if (error) throw error;
+        } catch (err) {
+          console.error('Google OAuth error:', err);
+          alert('Error al iniciar sesión con Google: ' + (err?.message || err));
+          googleBtn.disabled = false;
+          googleBtn.innerHTML = prevHtml;
+        }
+      });
+
+      if (window.location.hash && /access_token=|refresh_token=|error_description=/.test(window.location.hash)) {
+        authModalEl?.classList.remove('open');
+      }
     })();
   </script>
 </body>

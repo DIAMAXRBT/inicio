@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#090c10" />
-  <title>Empleo · MitadPay Ecuador</title>
+  <title>PAGINA NO DISPONIBLE · Empleo · DIAMAX RBT Ecuador</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -17,7 +17,8 @@
     body {
       background: var(--bg); color: var(--ink);
       font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
-      line-height: 1.6; min-height: 100dvh; -webkit-font-smoothing: antialiased;
+      line-height: 1.6; min-height: 100dvh; display: flex; flex-direction: column;
+      -webkit-font-smoothing: antialiased;
     }
     a { color: inherit; text-decoration: none; }
     .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
@@ -44,73 +45,37 @@
       background: var(--panel); border: 1px solid var(--line); color: var(--ink);
       padding: 0.45rem 0.8rem; border-radius: 8px; font-size: 0.84rem; font-weight: 600;
     }
-    .nav-link.active { border-color: var(--signal); color: var(--signal); }
-    .wrap { max-width: 1040px; margin: 1.75rem auto 4rem; padding: 0 1.25rem; }
-    .kicker { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--signal); letter-spacing: 0.08em; text-transform: uppercase; }
-    h1 { font-size: clamp(1.9rem, 3.8vw, 2.8rem); line-height: 1.12; margin-top: 0.5rem; max-width: 20ch; letter-spacing: -0.025em; }
-    .lead { color: var(--muted); max-width: 62ch; margin-top: 0.85rem; font-size: 1rem; }
+    .nav-link.active { border-color: var(--danger); color: var(--danger); }
 
-    .filter-row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1.5rem; }
-    .filter-btn {
-      background: var(--panel); border: 1px solid var(--line); color: var(--muted);
-      padding: 0.42rem 0.85rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    .wrap {
+      flex: 1; max-width: 1040px; width: 100%; margin: 0 auto;
+      padding: 3rem 1.25rem; display: grid; place-items: center;
     }
-    .filter-btn.active { border-color: var(--signal); color: var(--ink); background: var(--panel-2); }
+    .unavailable-card {
+      width: 100%; max-width: 560px; background: var(--panel);
+      border: 1px dashed var(--line); border-radius: 16px;
+      padding: 2.25rem 1.75rem; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 0.9rem;
+    }
+    .status-badge {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; font-weight: 700;
+      color: var(--danger); background: rgba(248, 113, 113, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      padding: 0.28rem 0.75rem; border-radius: 999px; letter-spacing: 0.06em;
+    }
+    h1 { font-size: clamp(1.7rem, 3.5vw, 2.2rem); letter-spacing: -0.025em; }
+    p { color: var(--muted); font-size: 0.95rem; max-width: 44ch; }
+    .actions { display: flex; gap: 0.65rem; flex-wrap: wrap; justify-content: center; margin-top: 0.5rem; }
+    .btn {
+      padding: 0.7rem 1.2rem; border-radius: 8px; font-weight: 700; font-size: 0.9rem;
+      border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
+    }
+    .btn-primary { background: var(--signal); color: #05110a; border-color: var(--signal); }
 
-    .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1.1rem; }
-    .role-card {
-      background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-      padding: 1.35rem; display: flex; flex-direction: column; gap: 0.65rem;
-    }
-    .role-card.is-unavailable { opacity: 0.72; border-style: dashed; }
-    .role-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .tag {
-      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
-      color: var(--muted); border: 1px solid var(--line);
-      padding: 0.18rem 0.55rem; border-radius: 999px;
-    }
-    .stock-pill {
-      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; font-weight: 700;
-      padding: 0.18rem 0.58rem; border-radius: 999px;
-    }
-    .stock-pill.is-available {
-      color: var(--signal); background: rgba(56, 229, 141, 0.1); border: 1px solid rgba(56, 229, 141, 0.35);
-    }
-    .stock-pill.is-unavailable {
-      color: var(--danger); background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.35);
-    }
-    .role-card h2 { font-size: 1.1rem; }
-    .role-card p { color: var(--muted); font-size: 0.92rem; }
-    .role-btn {
-      margin-top: auto; align-self: flex-start;
-      background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
-      padding: 0.45rem 0.85rem; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
-    }
-    .role-btn:hover:not(:disabled) { border-color: var(--signal); color: var(--signal); }
-    .role-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-
-    .apply-box {
-      margin-top: 2.2rem; background: var(--panel); border: 1px solid var(--line);
-      border-radius: 14px; padding: 1.5rem;
-    }
-    .apply-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 0.85rem; margin-top: 1rem;
-    }
-    input, select, textarea {
-      width: 100%; background: var(--bg); border: 1px solid var(--line);
-      color: var(--ink); border-radius: 8px; padding: 0.72rem 0.85rem; font: inherit;
-    }
-    textarea { grid-column: 1 / -1; min-height: 95px; resize: vertical; }
-    .btn-primary {
-      margin-top: 0.9rem; background: var(--signal); color: #05110a;
-      border: 0; border-radius: 8px; padding: 0.78rem 1.25rem; font-weight: 800; cursor: pointer;
-    }
-    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-    .status-msg { margin-top: 0.75rem; font-size: 0.9rem; color: var(--signal); min-height: 1.2em; }
     .footer {
-      max-width: 1040px; margin: 0 auto; padding: 1.25rem; border-top: 1px solid var(--line);
-      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; font-size: 0.82rem; color: var(--muted);
+      max-width: 1040px; width: 100%; margin: 0 auto; padding: 1.25rem;
+      border-top: 1px solid var(--line); display: flex; justify-content: space-between;
+      flex-wrap: wrap; gap: 0.75rem; font-size: 0.82rem; color: var(--muted);
     }
     .footer a { color: var(--ink); }
     .footer a:hover { color: var(--signal); }
@@ -120,8 +85,8 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="index.html">
-        <span class="brand-box">MP</span>
-        <span>MitadPay</span>
+        <span class="brand-box">DR</span>
+        <span>DIAMAX RBT</span>
         <span class="country-tag">EC</span>
       </a>
       <nav class="nav-links" aria-label="Navegación">
@@ -134,38 +99,21 @@
   </header>
 
   <main class="wrap">
-    <span class="kicker">Carreras en MitadPay</span>
-    <h1>Suma tu ritmo al equipo de MitadPay.</h1>
-    <p class="lead">
-      Revisa qué puestos están disponibles ahora mismo para atención por WhatsApp Business,
-      validación de comprobantes y gestión operativa del catálogo en Ecuador.
-    </p>
-
-    <div class="filter-row" role="tablist" aria-label="Filtrar empleos">
-      <button type="button" class="filter-btn active" data-job-filter="all">Todos</button>
-      <button type="button" class="filter-btn" data-job-filter="available">Disponibles</button>
-      <button type="button" class="filter-btn" data-job-filter="unavailable">No disponibles</button>
-    </div>
-
-    <div class="roles" id="rolesGrid"></div>
-
-    <section class="apply-box">
-      <h2>Postulación rápida</h2>
-      <form id="applyForm">
-        <div class="apply-grid">
-          <input type="text" name="name" required placeholder="Nombre y apellido" />
-          <input type="tel" name="whatsapp" required placeholder="WhatsApp (ej. 099...)" />
-          <select name="role" id="roleSelect" required></select>
-          <textarea name="notes" placeholder="Cuéntanos tu experiencia en soporte, validación o atención al cliente..."></textarea>
-        </div>
-        <button class="btn-primary" id="submitApplyBtn" type="submit">Enviar postulación</button>
-        <div class="status-msg" id="applyStatus"></div>
-      </form>
+    <section class="unavailable-card" aria-live="polite">
+      <span class="status-badge">NO DISPONIBLE</span>
+      <h1>PAGINA NO DISPONIBLE</h1>
+      <p>
+        La sección de <strong>Empleo</strong> de <strong>DIAMAX RBT</strong> no está disponible por el momento.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="index.html">Volver a la tienda</a>
+        <a class="btn" href="FAQ.HTML">Ver preguntas frecuentes</a>
+      </div>
     </section>
   </main>
 
   <footer class="footer">
-    <span>MitadPay Ecuador · Valores en USD</span>
+    <span>DIAMAX RBT Ecuador · Valores en USD</span>
     <div style="display:flex;gap:1rem;flex-wrap:wrap;">
       <a href="index.html">Tienda</a>
       <a href="quien-somos.html">Quiénes somos</a>
@@ -174,107 +122,5 @@
       <a href="POLITICA%20DE%20REEMBOLSO.HTML">Política de reembolso</a>
     </div>
   </footer>
-
-  <script>
-    const JOB_ROLES = [
-      {
-        id: 'soporte',
-        title: 'Soporte y verificación de pedidos',
-        tag: 'Remoto · Ecuador',
-        available: true,
-        desc: 'Revisión de comprobantes, seguimiento de estados y respuesta rápida a clientes en horarios rotativos.'
-      },
-      {
-        id: 'operaciones',
-        title: 'Operaciones y catálogo',
-        tag: 'Proyecto',
-        available: false,
-        desc: 'Actualización de precios, disponibilidad de planes y control de incidencias.'
-      }
-    ];
-
-    const rolesGrid = document.getElementById('rolesGrid');
-    const roleSelect = document.getElementById('roleSelect');
-    const submitApplyBtn = document.getElementById('submitApplyBtn');
-    const form = document.getElementById('applyForm');
-    const statusEl = document.getElementById('applyStatus');
-    let currentFilter = 'all';
-
-    function renderRoles() {
-      const filtered = JOB_ROLES.filter((r) => {
-        if (currentFilter === 'available') return r.available;
-        if (currentFilter === 'unavailable') return !r.available;
-        return true;
-      });
-
-      rolesGrid.innerHTML = filtered.map((r) => `
-        <article class="role-card ${r.available ? '' : 'is-unavailable'}">
-          <div class="role-top">
-            <span class="tag">${r.tag}</span>
-            <span class="stock-pill ${r.available ? 'is-available' : 'is-unavailable'}">
-              ${r.available ? 'Disponible' : 'No disponible'}
-            </span>
-          </div>
-          <h2>${r.title}</h2>
-          <p>${r.desc}</p>
-          <button type="button" class="role-btn" data-select-role="${r.title}" ${r.available ? '' : 'disabled'}>
-            ${r.available ? 'Postular a este puesto' : 'Vacante cerrada'}
-          </button>
-        </article>
-      `).join('');
-
-      rolesGrid.querySelectorAll('[data-select-role]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          roleSelect.value = btn.dataset.selectRole;
-          roleSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        });
-      });
-
-      const availableRoles = JOB_ROLES.filter((r) => r.available);
-      if (!availableRoles.length) {
-        roleSelect.innerHTML = '<option value="">Sin vacantes disponibles por ahora</option>';
-        roleSelect.disabled = true;
-        submitApplyBtn.disabled = true;
-      } else {
-        roleSelect.disabled = false;
-        submitApplyBtn.disabled = false;
-        const prev = roleSelect.value;
-        roleSelect.innerHTML = [
-          '<option value="">Selecciona un puesto disponible</option>',
-          ...JOB_ROLES.map((r) =>
-            `<option value="${r.title}" ${r.available ? '' : 'disabled'}>${r.title} (${r.available ? 'Disponible' : 'No disponible'})</option>`
-          )
-        ].join('');
-        if (availableRoles.some((r) => r.title === prev)) roleSelect.value = prev;
-      }
-    }
-
-    document.querySelectorAll('[data-job-filter]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-job-filter]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentFilter = btn.dataset.jobFilter;
-        renderRoles();
-      });
-    });
-
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const data = Object.fromEntries(new FormData(form).entries());
-      const chosen = JOB_ROLES.find((r) => r.title === data.role);
-      if (!chosen || !chosen.available) {
-        statusEl.textContent = 'Ese puesto no está disponible en este momento.';
-        return;
-      }
-      const saved = JSON.parse(localStorage.getItem('mitadpay_job_applications') || '[]');
-      saved.unshift({ ...data, createdAt: new Date().toISOString() });
-      localStorage.setItem('mitadpay_job_applications', JSON.stringify(saved.slice(0, 30)));
-      statusEl.textContent = 'Postulación guardada localmente. Si quieres enviarla por correo o WhatsApp, compártela desde tu panel.';
-      form.reset();
-      renderRoles();
-    });
-
-    renderRoles();
-  </script>
 </body>
 </html>
